@@ -50,6 +50,8 @@ function main() {
       "new",
     vatIncluded:
       true,
+    variantVerified:
+      true,
     observedAt:
       freshAt,
     pricing: {
@@ -209,6 +211,29 @@ function main() {
       "not_fresh"
     ),
     "Offerta stale può restare visibile ma non raccomandabile"
+  );
+
+
+  // variante non verificata
+  const unverifiedVariant =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        variantVerified:
+          false,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unverifiedVariant.bestOfferEligible ===
+      false &&
+    unverifiedVariant.reasons.includes(
+      "variant_not_verified"
+    ),
+    "Variante non verificata non deve essere bestOffer nella beta stretta"
   );
 
 
