@@ -408,6 +408,17 @@ function joinProductData(
               : null
           ),
 
+    vatIncluded:
+      offer.vatIncluded ===
+        true
+        ? true
+        : (
+            offer.vatIncluded ===
+              false
+              ? false
+              : null
+          ),
+
     url:
       offer.url ||
       "",
