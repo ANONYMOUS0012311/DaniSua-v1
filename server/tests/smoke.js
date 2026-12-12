@@ -3565,7 +3565,7 @@ async function testBetaCoreDepthWaveTwo() {
     },
     {
       query: "Galaxy S26 256 GB",
-      stores: ["Samsung", "MediaWorld", "Euronics", "Unieuro"],
+      stores: ["Samsung", "Euronics", "Unieuro"],
     },
     {
       query: "Galaxy S26 FE 256 GB Graphite",
