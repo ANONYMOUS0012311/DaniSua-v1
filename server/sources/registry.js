@@ -388,6 +388,9 @@ function applyEligibilityPolicy(
             requireFreshness:
               process.env.NODE_ENV ===
               "production",
+            requireKnownShipping:
+              process.env.NODE_ENV ===
+              "production",
           }
         )
     )
