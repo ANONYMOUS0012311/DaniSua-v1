@@ -23,6 +23,11 @@ const {
   attachOfferEligibility,
 } = require("../utils/offerEligibility");
 
+const {
+  filterPilotOffers,
+  isClosedBetaSurfaceEnabled,
+} = require("../utils/betaSurface");
+
 
 // ========================================
 // DANISUA — SOURCE REGISTRY
@@ -722,6 +727,18 @@ async function searchAll(
     trustedResults.length;
 
 
+  const betaSurfaceResults =
+    betaOnly
+      ? filterPilotOffers(
+          trustedResults
+        )
+      : trustedResults;
+
+  const rejectedByBetaSurface =
+    trustedResults.length -
+    betaSurfaceResults.length;
+
+
   // ====================================
   // FRESHNESS / RELIABILITY
   // ====================================
@@ -729,7 +746,7 @@ async function searchAll(
   const evaluatedResults =
     applyEligibilityPolicy(
       applyFreshnessPolicy(
-        trustedResults
+        betaSurfaceResults
       )
     );
 
@@ -813,6 +830,15 @@ async function searchAll(
 
       totalRejectedByTrust:
         rejectedByTrust,
+
+      closedBetaSurfaceEnabled:
+        isClosedBetaSurfaceEnabled(),
+
+      totalAfterBetaSurface:
+        betaSurfaceResults.length,
+
+      totalRejectedByBetaSurface:
+        rejectedByBetaSurface,
 
       freshness:
         freshnessSummary,
