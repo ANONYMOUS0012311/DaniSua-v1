@@ -585,6 +585,34 @@ body {
   transform: scale(0.98);
 }
 
+.producto-btn-segnala {
+  width: 100%;
+  padding: 8px 12px;
+
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+
+  font-size: 12px;
+  font-weight: 600;
+
+  text-align: center;
+  cursor: pointer;
+
+  transition:
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.producto-btn-segnala:hover {
+  color: var(--primary);
+}
+
+.producto-btn-segnala:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 
 /* ========================================
    ESTADOS
