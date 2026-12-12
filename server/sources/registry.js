@@ -28,6 +28,10 @@ const {
   isClosedBetaSurfaceEnabled,
 } = require("../utils/betaSurface");
 
+const {
+  applyPriceAnomalyPolicy,
+} = require("../utils/priceAnomaly");
+
 
 // ========================================
 // DANISUA — SOURCE REGISTRY
@@ -746,10 +750,15 @@ async function searchAll(
   // FRESHNESS / RELIABILITY
   // ====================================
 
+  const anomalyEvaluated =
+    applyPriceAnomalyPolicy(
+      betaSurfaceResults
+    );
+
   const evaluatedResults =
     applyEligibilityPolicy(
       applyFreshnessPolicy(
-        betaSurfaceResults
+        anomalyEvaluated
       )
     );
 
