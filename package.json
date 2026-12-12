@@ -39,7 +39,8 @@
     "test:offer-eligibility": "node server/tests/offerEligibilitySmoke.js",
     "test:variant-identity": "node server/tests/variantIdentitySmoke.js",
     "test:runtime-storage": "node server/tests/runtimeStorageSmoke.js",
-    "db:backup": "node scripts/db-backup.js"
+    "db:backup": "node scripts/db-backup.js",
+    "test:beta-surface": "node server/tests/betaSurfaceSmoke.js"
   },
   "keywords": [],
   "author": "",
