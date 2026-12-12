@@ -246,6 +246,77 @@ async function main() {
     "Health non espone beta readiness"
   );
 
+  const killSwitchEnabled =
+    health
+      .beta
+      ?.beta
+      ?.killSwitchEnabled ===
+    true;
+
+  if (killSwitchEnabled) {
+    const pausedResponse =
+      await fetchWithRetry(
+        API_URL +
+        "/search?q=" +
+        encodeURIComponent(
+          "iPhone 17 più economico"
+        ),
+        {},
+        {
+          attempts: 1,
+          delayMs: 0,
+          timeoutMs: 12000,
+        }
+      );
+
+    assert(
+      pausedResponse.status ===
+        503,
+      `Kill switch attivo: /search deve rispondere 503, ricevuto ${pausedResponse.status}`
+    );
+
+    const paused =
+      await pausedResponse
+        .json();
+
+    assert(
+      paused.status ===
+        "beta_paused" &&
+      paused.canRecommend ===
+        false &&
+      Array.isArray(
+        paused.results
+      ) &&
+      paused.results.length ===
+        0,
+      "Kill switch attivo ma la superficie beta non è realmente chiusa"
+    );
+
+    console.log(
+      JSON.stringify(
+        {
+          passed: true,
+          frontend:
+            "ok",
+          backend:
+            "ok",
+          readyForClosedBeta:
+            health
+              .beta
+              .readyForClosedBeta,
+          betaState:
+            "paused",
+          searchGuard:
+            "503-beta_paused-ok",
+        },
+        null,
+        2
+      )
+    );
+
+    return;
+  }
+
   const cheapest =
     await fetchJson(
       "/search?q=" +
