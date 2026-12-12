@@ -77,6 +77,8 @@ function ensureVerifiedBatch(
         "new" ||
       offer.vatIncluded !==
         true ||
+      offer.variantVerified !==
+        true ||
       offer.pricing
         ?.conditional !==
         false ||
@@ -191,6 +193,11 @@ function applyVerifiedOffers(
             "new",
           vatIncluded:
             true,
+          variantVerified:
+            true,
+          imageVerified:
+            verified.imageVerified ===
+              true,
           url:
             verified.url,
           image:
