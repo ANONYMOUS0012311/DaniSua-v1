@@ -82,6 +82,9 @@ jobs:
       - name: Run offer eligibility tests
         run: npm run test:offer-eligibility
 
+      - name: Run variant identity tests
+        run: npm run test:variant-identity
+
       - name: Run production reliability end-to-end test
         run: npm run test:production-reliability
 
