@@ -97,7 +97,37 @@ function main() {
           null,
         observedAt:
           "2026-12-12T10:00:00Z",
+        sourceUpdatedAt:
+          "2026-12-12T09:55:00Z",
       }
+    );
+
+    const persisted =
+      db.prepare(
+        "SELECT observed_at, ingested_at, source_updated_at FROM offers WHERE id = ?"
+      )
+        .get(
+          "backup-test-offer"
+        );
+
+    assert(
+      persisted.observed_at ===
+        "2026-12-12T10:00:00Z",
+      "SQLite deve conservare observedAt reale senza sostituirlo con ingestedAt"
+    );
+
+    assert(
+      typeof persisted.ingested_at ===
+        "string" &&
+      persisted.ingested_at !==
+        persisted.observed_at,
+      "SQLite deve registrare ingestedAt separatamente"
+    );
+
+    assert(
+      persisted.source_updated_at ===
+        "2026-12-12T09:55:00Z",
+      "SQLite deve conservare sourceUpdatedAt separatamente"
     );
 
     closeDatabase(
