@@ -91,6 +91,9 @@ jobs:
       - name: Run database backup/restore test
         run: npm run test:database-backup
 
+      - name: Run assisted beta verification test
+        run: npm run test:beta-verification
+
       - name: Run production reliability end-to-end test
         run: npm run test:production-reliability
 
