@@ -83,12 +83,12 @@ function main() {
     ],
     [
       "c1",
-      "apple-iphone-16-128-black",
+      "samsung-galaxy-s26-256-black",
       "Apple",
     ],
     [
       "c2",
-      "apple-iphone-16-128-black",
+      "samsung-galaxy-s26-256-black",
       "MediaWorld",
     ],
   ];
@@ -170,7 +170,7 @@ function main() {
         ),
         verified(
           "unknown",
-          "apple-iphone-16-128-black",
+          "samsung-galaxy-s26-256-black",
           "Other"
         ),
       ]
