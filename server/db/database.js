@@ -599,10 +599,16 @@ function upsertOffer(
   if (
     shouldRecordObservation
   ) {
+    const observationTimestamp =
+      offer.observedAt ||
+      offer.payload
+        ?.observedAt ||
+      timestamp;
+
     insertOfferObservation(
       db,
       offer,
-      timestamp
+      observationTimestamp
     );
   }
 
