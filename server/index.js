@@ -4675,8 +4675,12 @@ app.post(
       );
 
     if (
-      eventType !==
-      "offer_click"
+      ![
+        "offer_click",
+        "report_error",
+      ].includes(
+        eventType
+      )
     ) {
       return res
         .status(
