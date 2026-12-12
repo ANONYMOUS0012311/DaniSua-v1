@@ -52,6 +52,12 @@ jobs:
       - name: Run database reliability tests
         run: npm run test:database
 
+      - name: Run runtime storage backup/restore test
+        run: npm run test:runtime-storage
+
+      - name: Run assisted verification persistence test
+        run: npm run test:manual-verification
+
       - name: Run persistent import tests
         run: npm run test:persistent-import
 
@@ -75,6 +81,9 @@ jobs:
 
       - name: Run beta readiness tests
         run: npm run test:beta-readiness
+
+      - name: Run beta surface integration test
+        run: npm run test:beta-surface
 
       - name: Run offer outcome tests
         run: npm run test:offer-outcome

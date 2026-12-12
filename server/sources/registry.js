@@ -24,6 +24,12 @@ const {
 } = require("../utils/offerEligibility");
 
 
+const {
+  filterOffersForBeta,
+  getBetaConfig,
+} = require("../utils/betaMode");
+
+
 // ========================================
 // DANISUA — SOURCE REGISTRY
 //
@@ -107,6 +113,48 @@ function isValidSource(
 // FONTI ATTIVE
 // ========================================
 
+function getRuntimeSourceMode() {
+  const value =
+    String(
+      process.env
+        .DANISUA_SOURCE_MODE ||
+      "hybrid"
+    )
+      .trim()
+      .toLowerCase();
+
+  return [
+    "hybrid",
+    "local",
+    "database",
+  ].includes(
+    value
+  )
+    ? value
+    : "hybrid";
+}
+
+
+function isSourceEnabledByRuntime(
+  sourceName
+) {
+  const mode =
+    getRuntimeSourceMode();
+
+  if (mode === "local") {
+    return sourceName ===
+      "local";
+  }
+
+  if (mode === "database") {
+    return sourceName ===
+      "database";
+  }
+
+  return true;
+}
+
+
 function getEnabledSources() {
   return SOURCE_CONFIG
     .filter(
@@ -115,6 +163,10 @@ function getEnabledSources() {
           true &&
         isValidSource(
           item.source
+        ) &&
+        isSourceEnabledByRuntime(
+          item.source
+            ?.name
         )
     )
     .map(
@@ -185,7 +237,17 @@ function getSourcesStatus() {
 
         enabled:
           item.enabled ===
+            true &&
+          isSourceEnabledByRuntime(
+            source?.name
+          ),
+
+        configured:
+          item.enabled ===
           true,
+
+        sourceMode:
+          getRuntimeSourceMode(),
 
         valid:
           isValidSource(
@@ -734,9 +796,28 @@ async function searchAll(
     );
 
 
+  // ====================================
+  // CLOSED BETA SURFACE
+  //
+  // La stessa allowlist viene applicata
+  // prima di search, health e readiness.
+  // ====================================
+
+  const betaConfig =
+    getBetaConfig(
+      process.env
+    );
+
+  const surfaceResults =
+    filterOffersForBeta(
+      evaluatedResults,
+      process.env
+    );
+
+
   const freshnessSummary =
     summarizeOfferFreshness(
-      evaluatedResults,
+      surfaceResults,
       {
         allowUnknown: false,
       }
@@ -744,7 +825,7 @@ async function searchAll(
 
   const reliabilitySummary =
     summarizeReliabilityStates(
-      evaluatedResults
+      surfaceResults
     );
 
 
@@ -754,7 +835,7 @@ async function searchAll(
 
   const deduplicated =
     deduplicateOffers(
-      evaluatedResults
+      surfaceResults
     );
 
 
@@ -820,6 +901,25 @@ async function searchAll(
       reliability:
         reliabilitySummary,
 
+      beta: {
+        modeEnabled:
+          betaConfig
+            .modeEnabled,
+        killSwitchEnabled:
+          betaConfig
+            .killSwitchEnabled,
+        allowlistCount:
+          betaConfig
+            .allowlist
+            .length,
+        surfaceOpen:
+          betaConfig
+            .surfaceOpen,
+      },
+
+      totalAfterBetaSurface:
+        surfaceResults.length,
+
       totalAfterDeduplication:
         deduplicated.length,
 
@@ -828,6 +928,35 @@ async function searchAll(
 
       betaOnly,
     },
+  };
+}
+
+
+async function getRuntimeOffersSnapshot({
+  limitPerSource = 2000,
+  totalLimit = 5000,
+  betaOnly = true,
+} = {}) {
+  const search =
+    await searchAll(
+      "",
+      {
+        limitPerSource,
+        totalLimit,
+        betaOnly,
+      }
+    );
+
+  return {
+    offers:
+      Array.isArray(
+        search.results
+      )
+        ? search.results
+        : [],
+    diagnostics:
+      search.diagnostics ||
+      {},
   };
 }
 
@@ -984,6 +1113,8 @@ async function getReliabilityHealthSnapshot({
 // ========================================
 
 module.exports = {
+  getRuntimeSourceMode,
+  isSourceEnabledByRuntime,
   getEnabledSources,
   getSourcesStatus,
   getRuntimeStatus,
@@ -998,6 +1129,7 @@ module.exports = {
 
   deduplicateOffers,
   summarizeReliabilityStates,
+  getRuntimeOffersSnapshot,
   getReliabilityHealthSnapshot,
   searchAll,
 };

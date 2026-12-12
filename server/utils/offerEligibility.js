@@ -165,12 +165,20 @@ function evaluateOfferEligibility(
           .toLowerCase()
       : null;
 
+  const conditionKnown =
+    Boolean(
+      condition &&
+      condition !== "unknown"
+    );
+
   const conditionEligible =
-    condition === null ||
-    condition === "" ||
     condition === "new";
 
-  if (!conditionEligible) {
+  if (!conditionKnown) {
+    reasons.push(
+      "condition_unknown"
+    );
+  } else if (!conditionEligible) {
     reasons.push(
       "condition_not_new"
     );
@@ -251,6 +259,7 @@ function evaluateOfferEligibility(
     shippingKnown,
     trustEligible,
     stockEligible,
+    conditionKnown,
     conditionEligible,
     anomalyNeedsReview,
   };

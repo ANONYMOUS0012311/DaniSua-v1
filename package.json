@@ -37,7 +37,12 @@
     "awin:preflight:strict": "node scripts/awin-preflight.js --strict",
     "test:awin-preflight": "node server/tests/awinPreflightSmoke.js",
     "test:offer-eligibility": "node server/tests/offerEligibilitySmoke.js",
-    "test:variant-identity": "node server/tests/variantIdentitySmoke.js"
+    "test:variant-identity": "node server/tests/variantIdentitySmoke.js",
+    "test:runtime-storage": "node server/tests/runtimeStorageSmoke.js",
+    "db:backup": "node scripts/db-backup.js",
+    "test:beta-surface": "node server/tests/betaSurfaceSmoke.js",
+    "beta:verify-offer": "node scripts/verify-offer.js",
+    "test:manual-verification": "node server/tests/manualVerificationSmoke.js"
   },
   "keywords": [],
   "author": "",

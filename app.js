@@ -1329,6 +1329,35 @@ function getOfferActionState(
     };
   }
 
+  const eligibilityBlocked =
+    product
+      ?.eligibility
+      ?.recommendationEligible ===
+    false;
+
+  if (eligibilityBlocked) {
+    return {
+      enabled:
+        hasValidUrl &&
+        product
+          ?.eligibility
+          ?.clickEligible !==
+        false,
+      priceReliable:
+        false,
+      label:
+        hasValidUrl
+          ? "Vedi pagina prodotto →"
+          : "Prezzo temporaneamente non disponibile",
+      reason:
+        product
+          ?.eligibility
+          ?.reasons
+          ?.[0] ||
+        "eligibility_blocked",
+    };
+  }
+
   const reliabilityBlocked =
     product
       ?.reliability
@@ -1761,6 +1790,7 @@ function renderProducts(
 
               <p class="producto-meta-actualizacion">
                 ${formatVerified(
+                  product.observedAt,
                   product.verifiedAt,
                   product.updatedAt,
                   product.freshness,
@@ -1856,12 +1886,25 @@ function renderProducts(
                 data-url="${url}"
                 data-action-reason="${escapeHtml(action.reason)}"
                 data-offer-id="${escapeHtml(product.id || "")}"
+                data-product-id="${escapeHtml(product.productId || "")}"
                 data-family-id="${escapeHtml(product.familyId || "")}"
                 data-store="${escapeHtml(product.store || "")}"
                 data-position="${index}"
                 ${action.enabled ? "" : "disabled aria-disabled=\"true\""}
               >
                 ${actionLabel}
+              </button>
+
+              <button
+                class="producto-btn-segnala"
+                type="button"
+                data-offer-id="${escapeHtml(product.id || "")}"
+                data-product-id="${escapeHtml(product.productId || "")}"
+                data-family-id="${escapeHtml(product.familyId || "")}"
+                data-store="${escapeHtml(product.store || "")}"
+                data-position="${index}"
+              >
+                Segnala errore
               </button>
 
             </div>
@@ -1901,6 +1944,11 @@ function renderProducts(
                   .dataset
                   .offerId ||
                 null,
+              productId:
+                button
+                  .dataset
+                  .productId ||
+                null,
               familyId:
                 button
                   .dataset
@@ -1926,6 +1974,64 @@ function renderProducts(
               "noopener,noreferrer"
             );
           }
+        }
+      );
+    });
+
+  containerProdotti
+    .querySelectorAll(
+      ".producto-btn-segnala"
+    )
+    .forEach(button => {
+      button.addEventListener(
+        "click",
+        () => {
+          const position =
+            Number(
+              button
+                .dataset
+                .position
+            );
+
+          sendClientEvent({
+            type:
+              "report_error",
+            offerId:
+              button
+                .dataset
+                .offerId ||
+              null,
+            productId:
+              button
+                .dataset
+                .productId ||
+              null,
+            familyId:
+              button
+                .dataset
+                .familyId ||
+              null,
+            store:
+              button
+                .dataset
+                .store ||
+              null,
+            searchRequestId,
+            reason:
+              "user_report",
+            position:
+              Number.isInteger(
+                position
+              )
+                ? position
+                : null,
+          });
+
+          button.disabled =
+            true;
+
+          button.textContent =
+            "Segnalato";
         }
       );
     });
@@ -1955,12 +2061,16 @@ function updateCounter(n) {
 // ========================================
 
 function formatVerified(
+  observedAt,
   verifiedAt,
   updatedAt,
   freshness = null,
   reliability = null
 ) {
   const value =
+    reliability
+      ?.timestamp ||
+    observedAt ||
     verifiedAt ||
     updatedAt;
 
@@ -1981,16 +2091,46 @@ function formatVerified(
   }
 
   const time =
-    new Date(value).getTime();
+    new Date(value)
+      .getTime();
 
   if (!Number.isFinite(time)) {
     return "Data di verifica non disponibile";
   }
 
+  let italianTime = "";
+
+  try {
+    italianTime =
+      new Intl
+        .DateTimeFormat(
+          "it-IT",
+          {
+            dateStyle:
+              "short",
+            timeStyle:
+              "short",
+            timeZone:
+              "Europe/Rome",
+          }
+        )
+        .format(
+          new Date(
+            time
+          )
+        );
+  } catch {
+    italianTime =
+      new Date(
+        time
+      )
+        .toLocaleString(
+          "it-IT"
+        );
+  }
+
   const base =
-    `Prezzo verificato il ${new Date(
-      time
-    ).toLocaleDateString("it-IT")}`;
+    `Prezzo verificato: ${italianTime} · ora italiana`;
 
   if (
     reliability
@@ -2003,22 +2143,9 @@ function formatVerified(
     );
   }
 
-  const relative =
-    formatUpdated(
-      value
-    )
-      .replace(
-        /^Aggiornato/,
-        "Verificato"
-      );
-
-  if (status === "fresh") {
-    return relative;
-  }
-
   if (status === "review") {
     return (
-      relative +
+      base +
       " · da ricontrollare"
     );
   }
@@ -2026,13 +2153,12 @@ function formatVerified(
   if (status === "stale") {
     return (
       base +
-      " · da ricontrollare"
+      " · non usato per la raccomandazione"
     );
   }
 
   return base;
 }
-
 
 function getPaymentText(product) {
   const options =

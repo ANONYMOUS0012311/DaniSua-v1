@@ -16,49 +16,123 @@ function assert(
 }
 
 
-function main() {
-  const now =
-    Date.parse(
-      "2026-11-23T20:00:00Z"
-    );
-
-  const products = [
-    {
-      id:
-        "phone-256",
-      familyId:
-        "phone-family",
-    },
-  ];
-
-  const targets = {
-    families: [
-      {
-        familyId:
-          "phone-family",
-        familyName:
-          "Phone Family",
-        priority:
-          "P0",
-        minimumStores:
-          2,
-      },
-    ],
-  };
-
-  const baseOffer = {
-    productId:
-      "phone-256",
+function buildOffer({
+  id,
+  productId,
+  store,
+  observedAt,
+  shipping = 0,
+  condition = "new",
+  stock = true,
+}) {
+  return {
+    id,
+    productId,
+    store,
+    seller:
+      store,
+    offer_price:
+      900,
+    shipping_price:
+      shipping,
     currency:
       "EUR",
-    stock:
-      true,
+    stock,
+    condition,
+    url:
+      `https://example.com/${id}`,
+    observedAt,
     pricing: {
       conditional:
         false,
     },
-    verifiedAt:
-      "2026-11-23T19:30:00Z",
+    trust: {
+      betaEligible:
+        true,
+    },
+  };
+}
+
+
+function main() {
+  const now =
+    Date.parse(
+      "2026-12-12T10:00:00Z"
+    );
+
+  const observedAt =
+    "2026-12-12T09:30:00Z";
+
+  const pilotIds = [
+    "pilot-a",
+    "pilot-b",
+    "pilot-c",
+  ];
+
+  const products =
+    pilotIds.map(
+      (
+        id,
+        index
+      ) => ({
+        id,
+        familyId:
+          `family-${index}`,
+        title:
+          `Pilot ${index}`,
+      })
+    );
+
+  const targets = {
+    families:
+      products.map(
+        product => ({
+          familyId:
+            product.familyId,
+          familyName:
+            product.title,
+          priority:
+            "P0",
+          minimumStores:
+            2,
+        })
+      ),
+  };
+
+  const offers = [];
+
+  for (
+    const productId of
+    pilotIds
+  ) {
+    for (
+      const store of
+      [
+        "Store A",
+        "Store B",
+      ]
+    ) {
+      offers.push(
+        buildOffer({
+          id:
+            `${productId}-${store}`,
+          productId,
+          store,
+          observedAt,
+        })
+      );
+    }
+  }
+
+  const env = {
+    BETA_MODE:
+      "true",
+    BETA_KILL_SWITCH:
+      "false",
+    BETA_ALLOWLIST:
+      pilotIds.join(","),
+    AWIN_SYNC_ENABLED:
+      "false",
   };
 
   const ready =
@@ -66,40 +140,8 @@ function main() {
       {
         products,
         targets,
-        offers: [
-          {
-            ...baseOffer,
-            id:
-              "store-a",
-            store:
-              "Store A",
-            offer_price:
-              900,
-            shipping_price:
-              0,
-          },
-          {
-            ...baseOffer,
-            id:
-              "store-b",
-            store:
-              "Store B",
-            offer_price:
-              910,
-            shipping_price:
-              5,
-          },
-        ],
-        env: {
-          AWIN_SYNC_ENABLED:
-            "true",
-          AWIN_PUBLISHER_ID:
-            "publisher",
-          AWIN_DATAFEED_KEY:
-            "secret",
-          AWIN_ADVERTISER_IDS:
-            "1,2",
-        },
+        offers,
+        env,
       },
       {
         now,
@@ -108,53 +150,40 @@ function main() {
 
   assert(
     ready
-      .readyForPublicBeta ===
+      .readyForClosedBeta ===
       true &&
     ready
-      .readyForClosedBeta ===
-      true,
-    "Due store fresh con costo finale devono rendere ready il fixture minimo e, con automazione, anche la beta pubblica"
+      .summary
+      .pilotVariantsReady ===
+      3 &&
+    ready
+      .blockers
+      .length ===
+      0,
+    "Tre varianti esatte con due store eleggibili devono passare il gate chiuso"
   );
 
-  const missingShipping =
+
+  const unknownShipping =
     buildBetaReadiness(
       {
         products,
         targets,
-        offers: [
-          {
-            ...baseOffer,
-            id:
-              "store-a",
-            store:
-              "Store A",
-            offer_price:
-              900,
-            shipping_price:
-              0,
-          },
-          {
-            ...baseOffer,
-            id:
-              "store-b",
-            store:
-              "Store B",
-            offer_price:
-              890,
-            shipping_price:
-              null,
-          },
-        ],
-        env: {
-          AWIN_SYNC_ENABLED:
-            "true",
-          AWIN_PUBLISHER_ID:
-            "publisher",
-          AWIN_DATAFEED_KEY:
-            "secret",
-          AWIN_ADVERTISER_IDS:
-            "1,2",
-        },
+        offers:
+          offers.map(
+            offer =>
+              offer.productId ===
+                "pilot-a" &&
+              offer.store ===
+                "Store B"
+                ? {
+                    ...offer,
+                    shipping_price:
+                      null,
+                  }
+                : offer
+          ),
+        env,
       },
       {
         now,
@@ -162,45 +191,87 @@ function main() {
     );
 
   assert(
-    missingShipping
-      .dataReady === false &&
-    missingShipping
-      .blockers[0]
-      ?.missingFinalCostStores ===
-      1,
-    "Shipping sconosciuta non deve contare come copertura costo finale"
+    unknownShipping
+      .readyForClosedBeta ===
+      false &&
+    unknownShipping
+      .blockers
+      .some(
+        blocker =>
+          blocker.productId ===
+            "pilot-a" &&
+          blocker
+            .rejectedReasons
+            ?.shipping_unknown ===
+            1
+      ),
+    "Shipping UNKNOWN deve bloccare la seconda offerta comparabile della variante"
   );
+
+
+  const unknownCondition =
+    buildBetaReadiness(
+      {
+        products,
+        targets,
+        offers:
+          offers.map(
+            offer =>
+              offer.productId ===
+                "pilot-b" &&
+              offer.store ===
+                "Store B"
+                ? {
+                    ...offer,
+                    condition:
+                      undefined,
+                  }
+                : offer
+          ),
+        env,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unknownCondition
+      .readyForClosedBeta ===
+      false &&
+    unknownCondition
+      .blockers
+      .some(
+        blocker =>
+          blocker.productId ===
+            "pilot-b" &&
+          blocker
+            .rejectedReasons
+            ?.condition_unknown ===
+            1
+      ),
+    "Condition assente deve bloccare il gate della variante"
+  );
+
 
   const stale =
     buildBetaReadiness(
       {
         products,
         targets,
-        offers: [
-          {
-            ...baseOffer,
-            id:
-              "stale-a",
-            store:
-              "Store A",
-            shipping_price:
-              0,
-            verifiedAt:
-              "2026-11-23T10:00:00Z",
-          },
-          {
-            ...baseOffer,
-            id:
-              "stale-b",
-            store:
-              "Store B",
-            shipping_price:
-              0,
-            verifiedAt:
-              "2026-11-23T10:00:00Z",
-          },
-        ],
-        env: {},
+        offers:
+          offers.map(
+            offer =>
+              offer.productId ===
+                "pilot-c"
+                ? {
+                    ...offer,
+                    observedAt:
+                      "2026-12-12T01:00:00Z",
+                  }
+                : offer
+          ),
+        env,
       },
       {
         now,
@@ -209,116 +280,34 @@ function main() {
 
   assert(
     stale
-      .summary
-      .p0Ready ===
-      0 &&
+      .readyForClosedBeta ===
+      false &&
     stale
-      .automation
-      .ready ===
-      false,
-    "Offerte stale e automazione spenta devono bloccare la beta"
+      .blockers
+      .some(
+        blocker =>
+          blocker.productId ===
+            "pilot-c" &&
+          blocker
+            .rejectedReasons
+            ?.not_fresh ===
+            2
+      ),
+    "Offerte stale non devono contare per il gate ready-to-test"
   );
 
-  const closedBetaTargets = {
-    families: [
-      {
-        familyId:
-          "family-a",
-        priority:
-          "P0",
-        minimumStores:
-          4,
-      },
-      {
-        familyId:
-          "family-b",
-        priority:
-          "P0",
-        minimumStores:
-          4,
-      },
-      {
-        familyId:
-          "family-c",
-        priority:
-          "P0",
-        minimumStores:
-          4,
-      },
-      {
-        familyId:
-          "family-d",
-        priority:
-          "P0",
-        minimumStores:
-          4,
-      },
-    ],
-  };
 
-  const closedBetaProducts =
-    closedBetaTargets
-      .families
-      .map(
-        family => ({
-          id:
-            family.familyId +
-            "-256",
-          familyId:
-            family.familyId,
-        })
-      );
-
-  const closedBetaOffers = [];
-
-  for (
-    const familyId of
-    [
-      "family-a",
-      "family-b",
-      "family-c",
-    ]
-  ) {
-    for (
-      const [
-        index,
-        store,
-      ] of
-      [
-        "Store A",
-        "Store B",
-      ]
-        .entries()
-    ) {
-      closedBetaOffers.push({
-        ...baseOffer,
-        id:
-          familyId +
-          "-" +
-          index,
-        productId:
-          familyId +
-          "-256",
-        store,
-        offer_price:
-          900 +
-          index,
-        shipping_price:
-          index,
-      });
-    }
-  }
-
-  const closedBeta =
+  const wrongAllowlist =
     buildBetaReadiness(
       {
-        products:
-          closedBetaProducts,
-        targets:
-          closedBetaTargets,
-        offers:
-          closedBetaOffers,
-        env: {},
+        products,
+        targets,
+        offers,
+        env: {
+          ...env,
+          BETA_ALLOWLIST:
+            "pilot-a,pilot-b",
+        },
       },
       {
         now,
@@ -326,69 +315,76 @@ function main() {
     );
 
   assert(
-    closedBeta
+    wrongAllowlist
       .readyForClosedBeta ===
-      true &&
-    closedBeta
-      .readyForPublicBeta ===
       false &&
-    closedBeta
-      .summary
-      .closedBetaFamiliesReady ===
-      3 &&
-    closedBeta
-      .summary
-      .closedBetaMinimumFamilies ===
-      3,
-    "Tre famiglie P0 con due store fresh e costo finale devono bastare per la beta chiusa, non per quella pubblica"
+    wrongAllowlist
+      .configurationBlockers
+      .includes(
+        "beta_allowlist_must_have_exactly_3_variants"
+      ),
+    "Il gate chiuso richiede esattamente tre varianti pilota"
+  );
+
+
+  const killed =
+    buildBetaReadiness(
+      {
+        products,
+        targets,
+        offers,
+        env: {
+          ...env,
+          BETA_KILL_SWITCH:
+            "true",
+        },
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    killed
+      .readyForClosedBeta ===
+      false &&
+    killed
+      .configurationBlockers
+      .includes(
+        "kill_switch_enabled"
+      ),
+    "Kill switch attivo deve rendere il prodotto non pronto"
   );
 
 
   const health =
     buildBetaHealthSnapshot(
-      missingShipping
+      unknownCondition
     );
 
   assert(
     health
-      .readyForPublicBeta ===
-      false &&
-    health
       .readyForClosedBeta ===
       false &&
     health
+      .beta
+      .allowlistCount ===
+      3 &&
+    health
       .summary
-      .p0Blocked ===
+      .pilotVariantsBlocked ===
       1 &&
     health
       .blockers[0]
-      ?.familyId ===
-      "phone-family" &&
-    health
-      .blockers[0]
-      ?.missingFinalCostStores ===
+      ?.rejectedReasons
+      ?.condition_unknown ===
       1,
-    "Snapshot health deve esporre blocker beta senza dati sensibili"
+    "Health deve esporre lo stesso blocker del gate senza duplicare logica"
   );
 
-  assert(
-    !Object.prototype
-      .hasOwnProperty
-      .call(
-        health,
-        "families"
-      ) &&
-    !Object.prototype
-      .hasOwnProperty
-      .call(
-        health,
-        "automation"
-      ),
-    "Snapshot health deve restare compatto e non esporre configurazione completa"
-  );
 
   console.log(
-    "✅ BETA READINESS — data + automation gates"
+    "✅ BETA READINESS — exact variants + central eligibility gate"
   );
 }
 

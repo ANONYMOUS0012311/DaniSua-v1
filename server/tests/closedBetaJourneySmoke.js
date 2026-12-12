@@ -147,6 +147,8 @@ function buildOffer({
       shipping,
     stock:
       true,
+    condition:
+      "new",
     url:
       `https://example.com/${id}`,
     updatedAt:

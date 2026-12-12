@@ -129,6 +129,61 @@ function main() {
   );
 
 
+  for (
+    const condition of [
+      undefined,
+      "",
+      "unknown",
+    ]
+  ) {
+    const candidate = {
+      ...base,
+      condition,
+    };
+
+    const result =
+      evaluateOfferEligibility(
+        candidate,
+        {
+          now,
+        }
+      );
+
+    assert(
+      result.bestOfferEligible ===
+        false &&
+      result.conditionKnown ===
+        false &&
+      result.reasons.includes(
+        "condition_unknown"
+      ),
+      "Condition assente/vuota/unknown non deve essere comparabile né bestOffer"
+    );
+  }
+
+
+  const refurbished =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        condition:
+          "refurbished",
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    refurbished.bestOfferEligible ===
+      false &&
+    refurbished.reasons.includes(
+      "condition_not_new"
+    ),
+    "Condition diversa da new non deve essere bestOffer nella beta"
+  );
+
+
   // shipping UNKNOWN
   const unknownShipping =
     evaluateOfferEligibility(
