@@ -9,6 +9,7 @@ const REQUIRED_FIELDS = [
   "shipping",
   "stock",
   "condition",
+  "vatIncluded",
   "url",
   "variantConfirmed",
   "imageConfirmed",
@@ -133,6 +134,16 @@ function validateRecord(
     );
   }
 
+
+  if (
+    record?.vatIncluded !==
+      true
+  ) {
+    errors.push(
+      `record[${index}].vat_not_confirmed`
+    );
+  }
+
   if (
     record?.variantConfirmed !==
       true
@@ -193,6 +204,8 @@ function buildVerifiedOffer(
       true,
     condition:
       "new",
+    vatIncluded:
+      true,
     url:
       record.url,
     image:
