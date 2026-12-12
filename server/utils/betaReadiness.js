@@ -1,11 +1,18 @@
 const {
-  evaluateOfferReliability,
   DEFAULT_FRESH_HOURS,
   DEFAULT_REVIEW_HOURS,
 } = require("./freshness");
 
+const {
+  evaluateOfferEligibility,
+} = require("./offerEligibility");
 
-const DEFAULT_CLOSED_BETA_MIN_READY_FAMILIES =
+const {
+  getBetaConfig,
+} = require("./betaMode");
+
+
+const DEFAULT_CLOSED_BETA_MIN_READY_VARIANTS =
   3;
 
 const DEFAULT_CLOSED_BETA_MIN_FINAL_COST_STORES =
@@ -28,15 +35,22 @@ function isKnownShipping(
 
 
 function isStandardOffer(
-  offer
+  offer,
+  options = {}
 ) {
-  return (
-    offer &&
-    offer.stock !== false &&
-    offer.currency === "EUR" &&
-    offer.pricing
-      ?.conditional !== true
-  );
+  if (
+    !offer ||
+    offer.currency !== "EUR"
+  ) {
+    return false;
+  }
+
+  return evaluateOfferEligibility(
+    offer,
+    options
+  )
+    .bestOfferEligible ===
+    true;
 }
 
 
@@ -117,6 +131,300 @@ function readAutomationState(
 }
 
 
+function evaluateOfferForReadiness(
+  offer,
+  {
+    now,
+    freshHours,
+    reviewHours,
+  }
+) {
+  const eligibility =
+    evaluateOfferEligibility(
+      offer,
+      {
+        now,
+        freshHours,
+        reviewHours,
+        requireTrust: true,
+        requireKnownStock: true,
+        requireFreshness: true,
+        requireKnownShipping: true,
+      }
+    );
+
+  const currencyEligible =
+    offer?.currency ===
+    "EUR";
+
+  return {
+    offer,
+    eligibility,
+    eligible:
+      currencyEligible &&
+      eligibility
+        .bestOfferEligible ===
+      true,
+    currencyEligible,
+  };
+}
+
+
+function buildFamilyRows(
+  {
+    offers,
+    products,
+    targets,
+  },
+  evaluationOptions
+) {
+  const productById =
+    new Map(
+      products.map(
+        product => [
+          product.id,
+          product,
+        ]
+      )
+    );
+
+  return (
+    Array.isArray(
+      targets?.families
+    )
+      ? targets.families
+      : []
+  )
+    .map(
+      target => {
+        const familyOffers =
+          offers.filter(
+            offer =>
+              productById
+                .get(
+                  offer
+                    ?.productId
+                )
+                ?.familyId ===
+              target.familyId
+          );
+
+        const evaluated =
+          familyOffers.map(
+            offer =>
+              evaluateOfferForReadiness(
+                offer,
+                evaluationOptions
+              )
+          );
+
+        const eligibleOffers =
+          evaluated
+            .filter(
+              row =>
+                row.eligible
+            )
+            .map(
+              row =>
+                row.offer
+            );
+
+        const stores =
+          uniqueStores(
+            eligibleOffers
+          );
+
+        const minimumStores =
+          Number.isInteger(
+            target.minimumStores
+          ) &&
+          target.minimumStores > 0
+            ? target.minimumStores
+            : 1;
+
+        return {
+          familyId:
+            target.familyId,
+          familyName:
+            target.familyName ||
+            target.familyId,
+          priority:
+            target.priority ||
+            null,
+          betaTier:
+            target.betaTier ||
+            null,
+          minimumStores,
+          offers:
+            familyOffers.length,
+          eligibleOffers:
+            eligibleOffers.length,
+          eligibleStores:
+            stores,
+          eligibleStoreCount:
+            stores.length,
+          missingEligibleStores:
+            Math.max(
+              0,
+              minimumStores -
+              stores.length
+            ),
+          ready:
+            stores.length >=
+            minimumStores,
+        };
+      }
+    );
+}
+
+
+function buildPilotVariantRows(
+  {
+    offers,
+    products,
+    betaConfig,
+  },
+  evaluationOptions
+) {
+  const productById =
+    new Map(
+      products.map(
+        product => [
+          product.id,
+          product,
+        ]
+      )
+    );
+
+  return betaConfig
+    .allowlist
+    .map(
+      productId => {
+        const product =
+          productById.get(
+            productId
+          ) ||
+          null;
+
+        const variantOffers =
+          offers.filter(
+            offer =>
+              offer?.productId ===
+              productId
+          );
+
+        const evaluated =
+          variantOffers.map(
+            offer =>
+              evaluateOfferForReadiness(
+                offer,
+                evaluationOptions
+              )
+          );
+
+        const eligibleOffers =
+          evaluated
+            .filter(
+              row =>
+                row.eligible
+            )
+            .map(
+              row =>
+                row.offer
+            );
+
+        const eligibleStores =
+          uniqueStores(
+            eligibleOffers
+          );
+
+        const rejectedReasons =
+          {};
+
+        for (
+          const row of
+          evaluated
+        ) {
+          if (row.eligible) {
+            continue;
+          }
+
+          const reasons =
+            [
+              ...(
+                row
+                  .eligibility
+                  ?.reasons ||
+                []
+              ),
+              ...(
+                row.currencyEligible
+                  ? []
+                  : [
+                      "currency_not_eur",
+                    ]
+              ),
+            ];
+
+          for (
+            const reason of
+            reasons
+          ) {
+            rejectedReasons[
+              reason
+            ] =
+              (
+                rejectedReasons[
+                  reason
+                ] ||
+                0
+              ) +
+              1;
+          }
+        }
+
+        return {
+          productId,
+          familyId:
+            product
+              ?.familyId ||
+            null,
+          title:
+            product
+              ?.title ||
+            productId,
+          productExists:
+            Boolean(
+              product
+            ),
+          requiredStores:
+            DEFAULT_CLOSED_BETA_MIN_FINAL_COST_STORES,
+          offers:
+            variantOffers.length,
+          eligibleOffers:
+            eligibleOffers.length,
+          eligibleStores,
+          eligibleStoreCount:
+            eligibleStores.length,
+          missingEligibleStores:
+            Math.max(
+              0,
+              DEFAULT_CLOSED_BETA_MIN_FINAL_COST_STORES -
+              eligibleStores.length
+            ),
+          rejectedReasons,
+          ready:
+            Boolean(
+              product
+            ) &&
+            eligibleStores.length >=
+              DEFAULT_CLOSED_BETA_MIN_FINAL_COST_STORES,
+        };
+      }
+    );
+}
+
+
 function buildBetaReadiness(
   {
     offers = [],
@@ -132,228 +440,142 @@ function buildBetaReadiness(
       DEFAULT_REVIEW_HOURS,
   } = {}
 ) {
-  const productById =
-    new Map(
-      (
-        Array.isArray(
-          products
-        )
-          ? products
-          : []
-      )
-        .map(
-          product => [
-            product.id,
-            product,
-          ]
-        )
-    );
-
-  const targetFamilies =
+  const safeOffers =
     Array.isArray(
-      targets?.families
+      offers
     )
-      ? targets.families
+      ? offers
       : [];
 
-  const familyRows =
-    targetFamilies
-      .map(
-        target => {
-          const familyOffers =
-            (
-              Array.isArray(
-                offers
-              )
-                ? offers
-                : []
-            )
-              .filter(
-                offer =>
-                  productById
-                    .get(
-                      offer
-                        ?.productId
-                    )
-                    ?.familyId ===
-                  target.familyId
-              );
+  const safeProducts =
+    Array.isArray(
+      products
+    )
+      ? products
+      : [];
 
-          const evaluated =
-            familyOffers
-              .map(
-                offer => ({
-                  offer,
-                  reliability:
-                    evaluateOfferReliability(
-                      offer,
-                      {
-                        now,
-                        freshHours,
-                        reviewHours,
-                      }
-                    ),
-                })
-              );
+  const evaluationOptions = {
+    now,
+    freshHours,
+    reviewHours,
+  };
 
-          const freshStandard =
-            evaluated
-              .filter(
-                row =>
-                  row
-                    .reliability
-                    .status ===
-                    "fresh" &&
-                  row
-                    .reliability
-                    .eligibleForHourlyPolicy ===
-                    true &&
-                  isStandardOffer(
-                    row.offer
-                  )
-              )
-              .map(
-                row =>
-                  row.offer
-              );
-
-          const finalCostReady =
-            freshStandard
-              .filter(
-                isKnownShipping
-              );
-
-          const freshStores =
-            uniqueStores(
-              freshStandard
-            );
-
-          const finalCostStores =
-            uniqueStores(
-              finalCostReady
-            );
-
-          const minimumStores =
-            Number.isInteger(
-              target.minimumStores
-            ) &&
-            target.minimumStores > 0
-              ? target.minimumStores
-              : 1;
-
-          const missingFreshStores =
-            Math.max(
-              0,
-              minimumStores -
-              freshStores.length
-            );
-
-          const missingFinalCostStores =
-            Math.max(
-              0,
-              minimumStores -
-              finalCostStores.length
-            );
-
-          const ready =
-            missingFreshStores === 0 &&
-            missingFinalCostStores ===
-              0;
-
-          const closedBetaReady =
-            finalCostStores.length >=
-            DEFAULT_CLOSED_BETA_MIN_FINAL_COST_STORES;
-
-          return {
-            familyId:
-              target.familyId,
-            familyName:
-              target.familyName ||
-              target.familyId,
-            priority:
-              target.priority ||
-              null,
-            betaTier:
-              target.betaTier ||
-              null,
-            minimumStores,
-            offers:
-              familyOffers.length,
-            freshOffers:
-              freshStandard.length,
-            freshStores,
-            freshStoreCount:
-              freshStores.length,
-            finalCostReadyOffers:
-              finalCostReady.length,
-            finalCostStores,
-            finalCostStoreCount:
-              finalCostStores.length,
-            missingFreshStores,
-            missingFinalCostStores,
-            ready,
-            closedBetaReady,
-          };
-        }
-      );
-
-  const p0 =
-    familyRows
-      .filter(
-        row =>
-          row.priority ===
-          "P0"
-      );
-
-  const p0Ready =
-    p0
-      .filter(
-        row =>
-          row.ready
-      );
-
-  const closedBetaReadyFamilies =
-    p0
-      .filter(
-        row =>
-          row.closedBetaReady
-      );
-
-  const closedBetaMinimumFamilies =
-    Math.min(
-      DEFAULT_CLOSED_BETA_MIN_READY_FAMILIES,
-      p0.length
+  const betaConfig =
+    getBetaConfig(
+      env
     );
 
-  const closedBetaDataReady =
-    closedBetaMinimumFamilies > 0 &&
-    closedBetaReadyFamilies.length >=
-      closedBetaMinimumFamilies;
+  const familyRows =
+    buildFamilyRows(
+      {
+        offers:
+          safeOffers,
+        products:
+          safeProducts,
+        targets,
+      },
+      evaluationOptions
+    );
 
-  const blockers =
-    p0
+  const p0 =
+    familyRows.filter(
+      row =>
+        row.priority ===
+        "P0"
+    );
+
+  const p0Ready =
+    p0.filter(
+      row =>
+        row.ready
+    );
+
+  const pilotVariants =
+    buildPilotVariantRows(
+      {
+        offers:
+          safeOffers,
+        products:
+          safeProducts,
+        betaConfig,
+      },
+      evaluationOptions
+    );
+
+  const pilotVariantsReady =
+    pilotVariants.filter(
+      row =>
+        row.ready
+    );
+
+  const exactPilotCountReady =
+    betaConfig
+      .allowlist
+      .length ===
+    DEFAULT_CLOSED_BETA_MIN_READY_VARIANTS;
+
+  const closedBetaDataReady =
+    betaConfig
+      .modeEnabled &&
+    !betaConfig
+      .killSwitchEnabled &&
+    exactPilotCountReady &&
+    pilotVariantsReady
+      .length ===
+      DEFAULT_CLOSED_BETA_MIN_READY_VARIANTS;
+
+  const pilotBlockers =
+    pilotVariants
       .filter(
         row =>
           !row.ready
       )
       .map(
         row => ({
-          familyId:
-            row.familyId,
-          familyName:
-            row.familyName,
-          missingFreshStores:
+          productId:
+            row.productId,
+          title:
+            row.title,
+          productExists:
+            row.productExists,
+          missingEligibleStores:
             row
-              .missingFreshStores,
-          missingFinalCostStores:
+              .missingEligibleStores,
+          eligibleStores:
             row
-              .missingFinalCostStores,
-          freshStores:
-            row.freshStores,
-          finalCostStores:
-            row.finalCostStores,
+              .eligibleStores,
+          rejectedReasons:
+            row
+              .rejectedReasons,
         })
       );
+
+  const configurationBlockers =
+    [];
+
+  if (
+    !betaConfig.modeEnabled
+  ) {
+    configurationBlockers.push(
+      "beta_mode_disabled"
+    );
+  }
+
+  if (
+    betaConfig.killSwitchEnabled
+  ) {
+    configurationBlockers.push(
+      "kill_switch_enabled"
+    );
+  }
+
+  if (
+    !exactPilotCountReady
+  ) {
+    configurationBlockers.push(
+      "beta_allowlist_must_have_exactly_3_variants"
+    );
+  }
 
   const automation =
     readAutomationState(
@@ -377,6 +599,27 @@ function buildBetaReadiness(
       p0Ready.length ===
         p0.length,
 
+    beta: {
+      modeEnabled:
+        betaConfig
+          .modeEnabled,
+      killSwitchEnabled:
+        betaConfig
+          .killSwitchEnabled,
+      allowlistConfigured:
+        betaConfig
+          .allowlistConfigured,
+      allowlistCount:
+        betaConfig
+          .allowlist
+          .length,
+      expectedPilotVariants:
+        DEFAULT_CLOSED_BETA_MIN_READY_VARIANTS,
+      surfaceOpen:
+        betaConfig
+          .surfaceOpen,
+    },
+
     automation,
 
     policy: {
@@ -386,10 +629,12 @@ function buildBetaReadiness(
         "EUR",
       finalCostRequiresKnownShipping:
         true,
+      conditionRequiresExplicitNew:
+        true,
       closedBeta: {
-        minimumReadyFamilies:
-          DEFAULT_CLOSED_BETA_MIN_READY_FAMILIES,
-        minimumFinalCostStoresPerFamily:
+        exactPilotVariants:
+          DEFAULT_CLOSED_BETA_MIN_READY_VARIANTS,
+        minimumFinalCostStoresPerVariant:
           DEFAULT_CLOSED_BETA_MIN_FINAL_COST_STORES,
         automationRequired:
           false,
@@ -404,16 +649,23 @@ function buildBetaReadiness(
       p0Ready:
         p0Ready.length,
       p0Blocked:
-        blockers.length,
-      closedBetaMinimumFamilies,
-      closedBetaFamiliesReady:
-        closedBetaReadyFamilies
-          .length,
+        p0.length -
+        p0Ready.length,
+      pilotVariants:
+        pilotVariants.length,
+      pilotVariantsReady:
+        pilotVariantsReady.length,
+      pilotVariantsBlocked:
+        pilotVariants.length -
+        pilotVariantsReady.length,
       automationReady:
         automation.ready,
     },
 
-    blockers,
+    configurationBlockers,
+    blockers:
+      pilotBlockers,
+    pilotVariants,
     families:
       familyRows,
   };
@@ -425,7 +677,8 @@ function buildBetaHealthSnapshot(
 ) {
   const safe =
     readiness &&
-    typeof readiness === "object"
+    typeof readiness ===
+      "object"
       ? readiness
       : {};
 
@@ -457,6 +710,42 @@ function buildBetaHealthSnapshot(
         .automation
         ?.ready ===
       true,
+    beta: {
+      modeEnabled:
+        safe
+          .beta
+          ?.modeEnabled ===
+        true,
+      killSwitchEnabled:
+        safe
+          .beta
+          ?.killSwitchEnabled ===
+        true,
+      allowlistConfigured:
+        safe
+          .beta
+          ?.allowlistConfigured ===
+        true,
+      allowlistCount:
+        Number(
+          safe
+            .beta
+            ?.allowlistCount ||
+          0
+        ),
+      expectedPilotVariants:
+        Number(
+          safe
+            .beta
+            ?.expectedPilotVariants ||
+          DEFAULT_CLOSED_BETA_MIN_READY_VARIANTS
+        ),
+      surfaceOpen:
+        safe
+          .beta
+          ?.surfaceOpen ===
+        true,
+    },
     summary: {
       p0Families:
         Number(
@@ -479,40 +768,62 @@ function buildBetaHealthSnapshot(
             ?.p0Blocked ||
           0
         ),
-      closedBetaMinimumFamilies:
+      pilotVariants:
         Number(
           safe
             .summary
-            ?.closedBetaMinimumFamilies ||
+            ?.pilotVariants ||
           0
         ),
-      closedBetaFamiliesReady:
+      pilotVariantsReady:
         Number(
           safe
             .summary
-            ?.closedBetaFamiliesReady ||
+            ?.pilotVariantsReady ||
+          0
+        ),
+      pilotVariantsBlocked:
+        Number(
+          safe
+            .summary
+            ?.pilotVariantsBlocked ||
           0
         ),
     },
+    configurationBlockers:
+      Array.isArray(
+        safe
+          .configurationBlockers
+      )
+        ? safe
+            .configurationBlockers
+        : [],
     blockers:
       blockers.map(
         blocker => ({
-          familyId:
+          productId:
             blocker
-              ?.familyId ||
+              ?.productId ||
             null,
-          missingFreshStores:
+          productExists:
+            blocker
+              ?.productExists ===
+            true,
+          missingEligibleStores:
             Number(
               blocker
-                ?.missingFreshStores ||
+                ?.missingEligibleStores ||
               0
             ),
-          missingFinalCostStores:
-            Number(
-              blocker
-                ?.missingFinalCostStores ||
-              0
-            ),
+          rejectedReasons:
+            blocker
+              ?.rejectedReasons &&
+            typeof blocker
+              .rejectedReasons ===
+              "object"
+              ? blocker
+                  .rejectedReasons
+              : {},
         })
       ),
   };
@@ -520,12 +831,13 @@ function buildBetaHealthSnapshot(
 
 
 module.exports = {
-  DEFAULT_CLOSED_BETA_MIN_READY_FAMILIES,
+  DEFAULT_CLOSED_BETA_MIN_READY_VARIANTS,
   DEFAULT_CLOSED_BETA_MIN_FINAL_COST_STORES,
   isKnownShipping,
   isStandardOffer,
   uniqueStores,
   readAutomationState,
+  evaluateOfferForReadiness,
   buildBetaReadiness,
   buildBetaHealthSnapshot,
 };
