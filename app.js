@@ -1687,14 +1687,19 @@ function renderProducts(
 
         const image =
           escapeHtml(
-            product.image ||
-            (
-              product.productId
-                ? `${API_BASE}/product-image/${encodeURIComponent(
+            product.imageVerified ===
+              false
+              ? imgFallback
+              : (
+                  product.image ||
+                  (
                     product.productId
-                  )}`
-                : imgFallback
-            )
+                      ? `${API_BASE}/product-image/${encodeURIComponent(
+                          product.productId
+                        )}`
+                      : imgFallback
+                  )
+                )
           );
 
         const action =
