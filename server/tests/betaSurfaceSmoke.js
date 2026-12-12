@@ -398,6 +398,32 @@ async function main() {
       "Kill switch deve bloccare la ricerca con beta_paused"
     );
 
+    const killedHealthResponse =
+      await fetch(
+        `${killedServer.baseUrl}/health`
+      );
+
+    const killedHealth =
+      await killedHealthResponse
+        .json();
+
+    assert(
+      killedHealth
+        .runtime
+        ?.offerSnapshotCount >
+        0 &&
+      killedHealth
+        .beta
+        ?.beta
+        ?.killSwitchEnabled ===
+        true &&
+      killedHealth
+        .beta
+        ?.readyForClosedBeta ===
+        false,
+      "Kill switch deve chiudere la superficie senza nascondere i dati a health/readiness"
+    );
+
     console.log(
       "✅ BETA SURFACE — exact allowlist + kill switch"
     );
