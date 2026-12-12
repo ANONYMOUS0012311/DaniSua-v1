@@ -1864,6 +1864,17 @@ function renderProducts(
                 ${actionLabel}
               </button>
 
+              <button
+                class="producto-btn-report"
+                type="button"
+                data-offer-id="${escapeHtml(product.id || "")}"
+                data-family-id="${escapeHtml(product.familyId || "")}"
+                data-store="${escapeHtml(product.store || "")}"
+                data-position="${index}"
+              >
+                Segnala errore
+              </button>
+
             </div>
 
           </div>
@@ -1926,6 +1937,57 @@ function renderProducts(
               "noopener,noreferrer"
             );
           }
+        }
+      );
+    });
+
+  containerProdotti
+    .querySelectorAll(
+      ".producto-btn-report"
+    )
+    .forEach(button => {
+      button.addEventListener(
+        "click",
+        () => {
+          const position =
+            Number(
+              button
+                .dataset
+                .position
+            );
+
+          sendClientEvent({
+            type:
+              "report_error",
+            offerId:
+              button
+                .dataset
+                .offerId ||
+              null,
+            familyId:
+              button
+                .dataset
+                .familyId ||
+              null,
+            store:
+              button
+                .dataset
+                .store ||
+              null,
+            searchRequestId,
+            position:
+              Number.isInteger(
+                position
+              )
+                ? position
+                : null,
+          });
+
+          button.textContent =
+            "Errore segnalato";
+
+          button.disabled =
+            true;
         }
       );
     });
