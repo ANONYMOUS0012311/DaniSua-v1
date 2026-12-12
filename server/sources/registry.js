@@ -406,6 +406,9 @@ function applyEligibilityPolicy(
             requireVatIncluded:
               process.env.NODE_ENV ===
               "production",
+            requireVerifiedVariant:
+              process.env.NODE_ENV ===
+              "production",
           }
         )
     )
