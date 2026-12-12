@@ -52,6 +52,9 @@ jobs:
       - name: Run database reliability tests
         run: npm run test:database
 
+      - name: Run runtime storage backup/restore test
+        run: npm run test:runtime-storage
+
       - name: Run persistent import tests
         run: npm run test:persistent-import
 
