@@ -5105,8 +5105,21 @@ app.get(
           }
         );
 
-      const rawResults =
+      const runtimeResults =
         sourceSearch.results;
+
+      const rawResults =
+        betaConfig
+          .modeEnabled
+          ? runtimeResults
+              .filter(
+                offer =>
+                  offer
+                    ?.eligibility
+                    ?.recommendationEligible ===
+                  true
+              )
+          : runtimeResults;
 
       const results =
         filterOffersByHardRequirements(
