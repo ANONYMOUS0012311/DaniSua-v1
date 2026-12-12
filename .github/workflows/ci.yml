@@ -55,6 +55,9 @@ jobs:
       - name: Run runtime storage backup/restore test
         run: npm run test:runtime-storage
 
+      - name: Run assisted verification persistence test
+        run: npm run test:manual-verification
+
       - name: Run persistent import tests
         run: npm run test:persistent-import
 
