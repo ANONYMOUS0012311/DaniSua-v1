@@ -5967,6 +5967,70 @@ app.listen(
         env:
           process.env,
       });
+
+    setTimeout(
+      async () => {
+        try {
+          const runtime =
+            await sourceRegistry
+              .getRuntimeOffersSnapshot({
+                limitPerSource:
+                  2000,
+                totalLimit:
+                  5000,
+                betaOnly:
+                  true,
+              });
+
+          const reliability =
+            sourceRegistry
+              .summarizeReliabilityStates(
+                runtime.offers
+              );
+
+          const betaReadiness =
+            buildBetaReadiness({
+              offers:
+                runtime.offers,
+              products:
+                productsCatalog,
+              targets:
+                smartphoneCatalogTargets,
+              env:
+                process.env,
+            });
+
+          logInfo(
+            "startup_beta_health",
+            {
+              reliability,
+              beta:
+                buildBetaHealthSnapshot(
+                  betaReadiness
+                ),
+              storage:
+                getRuntimeStorageStatus({
+                  env:
+                    process.env,
+                }),
+              sourceMode:
+                sourceRegistry
+                  .getRuntimeSourceMode(),
+              runtimeOfferCount:
+                runtime
+                  .offers
+                  .length,
+            }
+          );
+        } catch (error) {
+          logError(
+            "startup_beta_health_error",
+            error
+          );
+        }
+      },
+      250
+    );
   }
 );
 
