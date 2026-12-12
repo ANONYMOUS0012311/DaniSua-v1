@@ -42,7 +42,8 @@
     "test:database-backup": "node server/tests/databaseBackupSmoke.js",
     "test:beta-surface": "node server/tests/betaSurfaceSmoke.js",
     "beta:verify-offers": "node scripts/verify-beta-offers.js",
-    "test:beta-verification": "node server/tests/betaVerificationSmoke.js"
+    "test:beta-verification": "node server/tests/betaVerificationSmoke.js",
+    "test:price-anomaly": "node server/tests/priceAnomalySmoke.js"
   },
   "keywords": [],
   "author": "",
