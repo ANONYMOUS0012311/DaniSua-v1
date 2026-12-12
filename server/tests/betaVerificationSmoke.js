@@ -34,6 +34,8 @@ function record(
       true,
     condition:
       "new",
+    vatIncluded:
+      true,
     url:
       "https://example.com/product",
     image:
