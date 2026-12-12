@@ -38,6 +38,10 @@ function verified(
       "new",
     vatIncluded:
       true,
+    variantVerified:
+      true,
+    imageVerified:
+      false,
     url:
       "https://example.com/product",
     image:
