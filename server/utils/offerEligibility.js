@@ -46,6 +46,7 @@ function evaluateOfferEligibility(
     reviewHours,
     requireTrust = true,
     requireKnownStock = true,
+    requireFreshness = true,
   } = {}
 ) {
   const safe =
@@ -107,7 +108,10 @@ function evaluateOfferEligibility(
       ?.eligibleForHourlyPolicy ===
       true;
 
-  if (!freshEligible) {
+  if (
+    requireFreshness &&
+    !freshEligible
+  ) {
     reasons.push(
       "not_fresh"
     );
@@ -209,7 +213,10 @@ function evaluateOfferEligibility(
 
   const baseCommercialEligible =
     displayEligible &&
-    freshEligible &&
+    (
+      !requireFreshness ||
+      freshEligible
+    ) &&
     !conditional &&
     stockEligible &&
     trustEligible &&
