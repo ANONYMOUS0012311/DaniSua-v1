@@ -50,6 +50,7 @@ function evaluateOfferEligibility(
     requireKnownShipping = true,
     requireKnownCondition = true,
     requireVatIncluded = true,
+    requireVerifiedVariant = true,
   } = {}
 ) {
   const safe =
@@ -202,6 +203,18 @@ function evaluateOfferEligibility(
   }
 
 
+  const variantEligible =
+    !requireVerifiedVariant ||
+    safe.variantVerified ===
+      true;
+
+  if (!variantEligible) {
+    reasons.push(
+      "variant_not_verified"
+    );
+  }
+
+
   const shippingKnown =
     isFiniteNonNegative(
       safe.shipping_price
@@ -249,6 +262,7 @@ function evaluateOfferEligibility(
     trustEligible &&
     conditionEligible &&
     vatEligible &&
+    variantEligible &&
     !anomalyNeedsReview;
 
   const compareEligible =
@@ -280,6 +294,7 @@ function evaluateOfferEligibility(
     stockEligible,
     conditionEligible,
     vatEligible,
+    variantEligible,
     anomalyNeedsReview,
   };
 }
