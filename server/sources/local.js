@@ -433,6 +433,18 @@ function joinProductData(
             paymentOptions: [],
           },
 
+    observedAt:
+      offer.observedAt ??
+      null,
+
+    ingestedAt:
+      offer.ingestedAt ??
+      null,
+
+    sourceUpdatedAt:
+      offer.sourceUpdatedAt ??
+      null,
+
     verifiedAt:
       offer.verifiedAt ??
       null,
