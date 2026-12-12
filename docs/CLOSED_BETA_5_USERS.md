@@ -27,6 +27,7 @@ Prima di ogni sessione:
   "shipping": 0,
   "stock": true,
   "condition": "new",
+  "vatIncluded": true,
   "url": "https://...",
   "image": "https://... oppure null",
   "gtin": "opzionale",
@@ -43,8 +44,21 @@ npm run beta:verify-offers -- --input private-beta/session-offers.json
 ```
 
 6. Il comando deve terminare con `"ok": true`. Solo allora viene creato `private-beta/verified-publishable.json` con lo stesso `observedAt` reale per tutto il batch.
-7. Se compare un errore come `shipping_unknown`, `stock_not_confirmed`, `variant_not_confirmed` o manca il secondo store, non iniziare la sessione.
-8. Il file privato può contenere `verifiedBy`; il dato destinato a DaniSua non deve usare `verifiedBy` per ranking o UX.
+7. Se compare un errore come `shipping_unknown`, `stock_not_confirmed`, `vat_not_confirmed`, `variant_not_confirmed` o manca il secondo store, non iniziare la sessione.
+8. Prima di modificare i dati pubblici eseguire il publish in dry-run:
+
+```bash
+npm run beta:publish-verified -- --input private-beta/verified-publishable.json
+```
+
+9. Se il dry-run aggiorna esattamente le offerte attese, applicare:
+
+```bash
+npm run beta:publish-verified -- --input private-beta/verified-publishable.json --apply
+```
+
+Il comando crea una copia `.before-beta-publish` prima di modificare `data/offers.real.json`.
+10. Il file privato può contenere `verifiedBy`; il dato destinato a DaniSua non deve usare `verifiedBy` per ranking o UX.
 
 Il timestamp viene registrato in ISO UTC, che rappresenta lo stesso istante della verifica fatta in Italia. Non impostare manualmente un timestamp più recente del controllo reale.
 
