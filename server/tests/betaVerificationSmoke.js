@@ -75,13 +75,13 @@ function main() {
       "b2"
     ),
     record(
-      "apple-iphone-16-128-black",
-      "Apple",
+      "samsung-galaxy-s26-256-black",
+      "Samsung",
       "c1"
     ),
     record(
-      "apple-iphone-16-128-black",
-      "MediaWorld",
+      "samsung-galaxy-s26-256-black",
+      "Unieuro",
       "c2"
     ),
   ];
