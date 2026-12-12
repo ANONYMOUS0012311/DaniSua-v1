@@ -65,7 +65,6 @@ function filterOffersForBeta(
   }
 
   if (
-    config.killSwitchEnabled ||
     !config.allowlistConfigured
   ) {
     return [];
