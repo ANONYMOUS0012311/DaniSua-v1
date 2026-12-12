@@ -396,6 +396,9 @@ function applyEligibilityPolicy(
             requireKnownShipping:
               process.env.NODE_ENV ===
               "production",
+            requireKnownCondition:
+              process.env.NODE_ENV ===
+              "production",
           }
         )
     )
