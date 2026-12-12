@@ -179,13 +179,29 @@ async function fetchSearch(
       if (
         !res.ok
       ) {
+        let payload =
+          null;
+
+        try {
+          payload =
+            await res.json();
+        } catch {
+          payload =
+            null;
+        }
+
         const error =
           new Error(
+            payload
+              ?.message ||
             `Errore backend /search (${res.status})`
           );
 
         error.status =
           res.status;
+
+        error.payload =
+          payload;
 
         throw error;
       }
@@ -1206,10 +1222,25 @@ async function runSearchWithNormalize(
     hideBestOffer();
 
     if (containerProdotti) {
+      const paused =
+        err
+          ?.payload
+          ?.status ===
+        "beta_paused";
+
+      const message =
+        paused
+          ? (
+              err
+                ?.payload
+                ?.message ||
+              "DaniSua è temporaneamente in pausa mentre verifichiamo le offerte."
+            )
+          : "La ricerca non è disponibile in questo momento. Riprova tra qualche secondo.";
+
       containerProdotti.innerHTML = `
-        <p class="error">
-          La ricerca non è disponibile in questo momento.
-          Riprova tra qualche secondo.
+        <p class="${paused ? "no-resultados" : "error"}">
+          ${escapeHtml(message)}
         </p>
       `;
     }
