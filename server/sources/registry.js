@@ -385,6 +385,9 @@ function applyEligibilityPolicy(
           {
             requireTrust: true,
             requireKnownStock: true,
+            requireFreshness:
+              process.env.NODE_ENV ===
+              "production",
           }
         )
     )
