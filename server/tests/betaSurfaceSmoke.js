@@ -68,7 +68,7 @@ function main() {
     {
       id: "iphone16",
       productId:
-        "apple-iphone-16-128-black",
+        "samsung-galaxy-s26-256-black",
     },
     {
       id: "outside",
