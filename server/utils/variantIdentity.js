@@ -311,6 +311,49 @@ function evaluateExplicitModelConflict(
     expected.tier !==
       actual.tier
   ) {
+    // Una route "base" può essere una pagina
+    // configuratore condivisa (es. S26/S26+,
+    // iPhone Pro/Pro Max). Non basta per
+    // smentire una variante più specifica.
+    if (
+      expected.tier !==
+        "base" &&
+      actual.tier ===
+        "base"
+    ) {
+      return null;
+    }
+
+    const genericProFamily =
+      (
+        expected.tier ===
+          "pro-max" &&
+        actual.tier ===
+          "pro"
+      ) ||
+      (
+        expected.tier ===
+          "pro-xl" &&
+        actual.tier ===
+          "pro"
+      ) ||
+      (
+        expected.tier ===
+          "pro" &&
+        [
+          "pro-max",
+          "pro-xl",
+        ].includes(
+          actual.tier
+        )
+      );
+
+    if (
+      genericProFamily
+    ) {
+      return null;
+    }
+
     return {
       status:
         "mismatch",
