@@ -1,7 +1,7 @@
 const BETA_PILOT_PRODUCT_IDS = [
   "apple-iphone-17-256-black",
   "google-pixel-11-256-obsidian",
-  "apple-iphone-16-128-black",
+  "samsung-galaxy-s26-256-black",
 ];
 
 
