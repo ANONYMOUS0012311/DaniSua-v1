@@ -48,6 +48,7 @@ function evaluateOfferEligibility(
     requireKnownStock = true,
     requireFreshness = true,
     requireKnownShipping = true,
+    requireKnownCondition = true,
   } = {}
 ) {
   const safe =
@@ -165,14 +166,23 @@ function evaluateOfferEligibility(
           .toLowerCase()
       : null;
 
+  const conditionKnown =
+    condition !== null &&
+    condition !== "";
+
   const conditionEligible =
-    condition === null ||
-    condition === "" ||
-    condition === "new";
+    requireKnownCondition
+      ? condition === "new"
+      : (
+          !conditionKnown ||
+          condition === "new"
+        );
 
   if (!conditionEligible) {
     reasons.push(
-      "condition_not_new"
+      conditionKnown
+        ? "condition_not_new"
+        : "condition_unknown"
     );
   }
 
