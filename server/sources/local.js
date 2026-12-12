@@ -419,6 +419,14 @@ function joinProductData(
               : null
           ),
 
+    variantVerified:
+      offer.variantVerified ===
+      true,
+
+    imageVerified:
+      offer.imageVerified ===
+      true,
+
     url:
       offer.url ||
       "",
