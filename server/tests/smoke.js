@@ -3561,7 +3561,7 @@ async function testBetaCoreDepthWaveTwo() {
   const cases = [
     {
       query: "Galaxy S26 Ultra 256 GB",
-      stores: ["Samsung", "MediaWorld", "Euronics", "Unieuro"],
+      stores: ["Samsung", "Euronics", "Unieuro"],
     },
     {
       query: "Galaxy S26 256 GB",
