@@ -3,7 +3,6 @@ const cors = require("cors");
 const crypto = require("crypto");
 const smartphoneCatalogTargets = require("../data/catalog_targets.smartphones.json");
 const smartphoneVariantMarketState = require("../data/variant_market_status.smartphones.json");
-const productionOffers = require("../data/offers.real.json");
 const productsCatalog = require("../data/products.json");
 
 const sourceRegistry = require("./sources/registry");
@@ -12,6 +11,10 @@ const {
   buildBetaReadiness,
   buildBetaHealthSnapshot,
 } = require("./utils/betaReadiness");
+
+const {
+  getBetaConfig,
+} = require("./utils/betaMode");
 
 const {
   fetchProductImageUrl,
@@ -4670,9 +4673,16 @@ app.post(
         40
       );
 
+    const allowedEvents =
+      new Set([
+        "offer_click",
+        "report_error",
+      ]);
+
     if (
-      eventType !==
-      "offer_click"
+      !allowedEvents.has(
+        eventType
+      )
     ) {
       return res
         .status(
@@ -4711,6 +4721,12 @@ app.post(
               ?.offerId,
             120
           ),
+        productId:
+          safeMetricText(
+            req.body
+              ?.productId,
+            120
+          ),
         familyId:
           safeMetricText(
             req.body
@@ -4729,6 +4745,15 @@ app.post(
               ?.searchRequestId,
             80
           ),
+        reportReason:
+          eventType ===
+            "report_error"
+            ? safeMetricText(
+                req.body
+                  ?.reason,
+                80
+              )
+            : null,
         position:
           Number.isInteger(
             position
@@ -4782,12 +4807,23 @@ app.get(
         .end();
     }
 
+    const runtime =
+      await sourceRegistry
+        .getRuntimeOffersSnapshot({
+          limitPerSource:
+            2000,
+          totalLimit:
+            5000,
+          betaOnly:
+            true,
+        });
+
     const imageUrl =
       await fetchProductImageUrl({
         products:
           productsCatalog,
         offers:
-          productionOffers,
+          runtime.offers,
         productId,
       });
 
@@ -4820,17 +4856,81 @@ app.get(
     req,
     res
   ) => {
+    let runtimeSnapshot = {
+      offers: [],
+      diagnostics: {
+        sourcesFailed: [],
+      },
+    };
+
     let reliability = {
       available: false,
+      total: 0,
+      fresh: 0,
+      review: 0,
+      stale: 0,
+      unknown: 0,
+      invalid: 0,
+      future: 0,
+      requiresRefresh: 0,
+      sourceFailures: 0,
     };
 
     try {
-      reliability =
+      runtimeSnapshot =
         await sourceRegistry
-          .getReliabilityHealthSnapshot();
+          .getRuntimeOffersSnapshot({
+            limitPerSource:
+              2000,
+            totalLimit:
+              5000,
+            betaOnly:
+              true,
+          });
+
+      const summary =
+        sourceRegistry
+          .summarizeReliabilityStates(
+            runtimeSnapshot
+              .offers
+          );
+
+      reliability = {
+        available: true,
+        ...summary,
+        freshRatio:
+          summary.total > 0
+            ? Number(
+                (
+                  summary.fresh /
+                  summary.total
+                )
+                  .toFixed(
+                    4
+                  )
+              )
+            : null,
+        requiresRefresh:
+          summary.total -
+          summary.fresh,
+        sourceFailures:
+          Array.isArray(
+            runtimeSnapshot
+              .diagnostics
+              ?.sourcesFailed
+          )
+            ? runtimeSnapshot
+                .diagnostics
+                .sourcesFailed
+                .length
+            : 0,
+        generatedAt:
+          new Date()
+            .toISOString(),
+      };
     } catch (error) {
       logError(
-        "health_reliability_error",
+        "health_runtime_snapshot_error",
         error,
         {
           requestId:
@@ -4844,7 +4944,8 @@ app.get(
       buildBetaHealthSnapshot(
         buildBetaReadiness({
           offers:
-            productionOffers,
+            runtimeSnapshot
+              .offers,
           products:
             productsCatalog,
           targets:
@@ -4877,6 +4978,10 @@ app.get(
         environment:
           process.env.NODE_ENV ||
           "development",
+        offerSnapshotCount:
+          runtimeSnapshot
+            .offers
+            .length,
         uptimeSeconds:
           Math.floor(
             process.uptime()
@@ -4903,6 +5008,38 @@ app.get(
     next
   ) => {
     try {
+      const betaConfig =
+        getBetaConfig(
+          process.env
+        );
+
+      if (
+        betaConfig
+          .modeEnabled &&
+        betaConfig
+          .killSwitchEnabled
+      ) {
+        return res
+          .status(
+            503
+          )
+          .json({
+            status:
+              "beta_paused",
+            canRecommend:
+              false,
+            count:
+              0,
+            bestOffer:
+              null,
+            recommendation:
+              null,
+            results: [],
+            message:
+              "DaniSua è temporaneamente in pausa mentre verifichiamo le offerte.",
+          });
+      }
+
       const rawQuery =
         (
           req.query.q ||
