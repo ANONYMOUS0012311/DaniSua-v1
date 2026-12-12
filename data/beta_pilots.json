@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "purpose": "Closed beta exact variants awaiting assisted verification",
+  "policy": {
+    "requiredVariants": 3,
+    "minimumComparableStoresPerVariant": 2,
+    "note": "Candidate offer IDs are not fresh evidence. Each must be reverified before it can count."
+  },
+  "variants": [
+    {
+      "productId": "apple-iphone-17-256-black",
+      "label": "Apple iPhone 17 256 GB Nero",
+      "candidateOfferIds": [
+        "real-apple-iphone17-256-black",
+        "real-unieuro-iphone17-256-black",
+        "real-euronics-iphone17-256-black",
+        "real-mediaworld-iphone17-256-black"
+      ]
+    },
+    {
+      "productId": "google-pixel-11-256-obsidian",
+      "label": "Google Pixel 11 256 GB Nero Ossidiana",
+      "candidateOfferIds": [
+        "real-mediaworld-pixel11-256-obsidian",
+        "real-unieuro-pixel11-256-obsidian"
+      ],
+      "excludedCandidates": [
+        {
+          "offerId": "real-google-pixel11-256-obsidian",
+          "reason": "Do not count for pilot coverage until promotion/price conditions are revalidated."
+        }
+      ]
+    },
+    {
+      "productId": "apple-iphone-16-128-black",
+      "label": "Apple iPhone 16 128 GB Nero",
+      "candidateOfferIds": [
+        "real-apple-iphone16-128-black",
+        "real-mediaworld-iphone16-128-black",
+        "real-unieuro-iphone16-128-black"
+      ]
+    }
+  ]
+}
