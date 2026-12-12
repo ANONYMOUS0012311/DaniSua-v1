@@ -43,7 +43,9 @@
     "test:beta-surface": "node server/tests/betaSurfaceSmoke.js",
     "beta:verify-offers": "node scripts/verify-beta-offers.js",
     "test:beta-verification": "node server/tests/betaVerificationSmoke.js",
-    "test:price-anomaly": "node server/tests/priceAnomalySmoke.js"
+    "test:price-anomaly": "node server/tests/priceAnomalySmoke.js",
+    "beta:publish-verified": "node scripts/publish-verified-beta-offers.js",
+    "test:beta-publish": "node server/tests/betaPublishSmoke.js"
   },
   "keywords": [],
   "author": "",
