@@ -94,6 +94,9 @@ jobs:
       - name: Run assisted beta verification test
         run: npm run test:beta-verification
 
+      - name: Run price anomaly tests
+        run: npm run test:price-anomaly
+
       - name: Run production reliability end-to-end test
         run: npm run test:production-reliability
 
