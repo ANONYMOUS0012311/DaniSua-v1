@@ -206,6 +206,14 @@ function buildVerifiedOffer(
       "new",
     vatIncluded:
       true,
+    variantVerified:
+      true,
+    imageVerified:
+      Boolean(
+        record.image
+      ) &&
+      record.imageConfirmed ===
+        true,
     url:
       record.url,
     image:
