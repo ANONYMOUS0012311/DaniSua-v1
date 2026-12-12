@@ -4180,5 +4180,77 @@
         }
       ]
     }
+  },
+  {
+    "id": "real-samsung-s26-256-black",
+    "source": "local",
+    "store": "Samsung",
+    "seller": "Samsung",
+    "productId": "samsung-galaxy-s26-256-black",
+    "offer_price": 1029,
+    "currency": "EUR",
+    "old_price": null,
+    "shipping_price": 0,
+    "stock": true,
+    "condition": "new",
+    "vatIncluded": true,
+    "url": "https://www.samsung.com/it/smartphones/galaxy-s/galaxy-s26-black-256gb-sm-s942bzkgeue/buy/",
+    "observedAt": null,
+    "verifiedAt": null,
+    "updatedAt": null,
+    "pricing": {
+      "type": "standard",
+      "conditional": false,
+      "conditions": [],
+      "paymentOptions": []
+    }
+  },
+  {
+    "id": "real-euronics-s26-256-black",
+    "source": "local",
+    "store": "Euronics",
+    "seller": "Euronics",
+    "productId": "samsung-galaxy-s26-256-black",
+    "offer_price": 930,
+    "currency": "EUR",
+    "old_price": 1029,
+    "shipping_price": null,
+    "stock": true,
+    "condition": "new",
+    "vatIncluded": true,
+    "url": "https://www.euronics.it/telefonia/smartphone-e-cellulari/smartphone-dual-sim/samsung---smartphone-galaxy-s26-256gb-12gb-black/262001849.html",
+    "observedAt": null,
+    "verifiedAt": null,
+    "updatedAt": null,
+    "pricing": {
+      "type": "standard",
+      "conditional": false,
+      "conditions": [],
+      "paymentOptions": []
+    }
+  },
+  {
+    "id": "real-unieuro-s26-256-black",
+    "source": "local",
+    "store": "Unieuro",
+    "seller": "Unieuro",
+    "productId": "samsung-galaxy-s26-256-black",
+    "offer_price": 899,
+    "currency": "EUR",
+    "old_price": 1129,
+    "shipping_price": null,
+    "stock": true,
+    "condition": "new",
+    "vatIncluded": true,
+    "url": "https://www.unieuro.it/online/Smartphone/Galaxy-S26-Smartphone-AI-256GB-Processore-avanzato-Assistente-Foto-Creative-Studio-Camera-50-MP-4300-mAh-Black-pidSAMS26256",
+    "observedAt": null,
+    "verifiedAt": null,
+    "updatedAt": null,
+    "pricing": {
+      "type": "standard",
+      "conditional": false,
+      "conditions": [],
+      "paymentOptions": []
+    }
   }
 ]
