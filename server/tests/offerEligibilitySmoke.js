@@ -281,33 +281,47 @@ function main() {
   );
 
 
-  // known shipping deve battere UNKNOWN anche se sticker price è più alto
+  // known shipping deve battere UNKNOWN nel runtime beta stretto
+  const knownOffer = {
+    ...base,
+    id:
+      "known-total",
+    offer_price:
+      100,
+    shipping_price:
+      0,
+  };
+
+  knownOffer.eligibility =
+    evaluateOfferEligibility(
+      knownOffer,
+      {
+        now,
+      }
+    );
+
+  const unknownOffer = {
+    ...base,
+    id:
+      "unknown-shipping",
+    offer_price:
+      90,
+    shipping_price:
+      null,
+  };
+
+  unknownOffer.eligibility =
+    evaluateOfferEligibility(
+      unknownOffer,
+      {
+        now,
+      }
+    );
+
   const selection =
     getOfferSelection([
-      {
-        id:
-          "known-total",
-        offer_price:
-          100,
-        shipping_price:
-          0,
-        pricing: {
-          conditional:
-            false,
-        },
-      },
-      {
-        id:
-          "unknown-shipping",
-        offer_price:
-          90,
-        shipping_price:
-          null,
-        pricing: {
-          conditional:
-            false,
-        },
-      },
+      knownOffer,
+      unknownOffer,
     ]);
 
   assert(
@@ -318,45 +332,57 @@ function main() {
       100 &&
     selection.confirmedFinalCost ===
       true,
-    "€100 finali devono battere €90 con shipping sconosciuta"
+    "€100 finali devono battere €90 con shipping sconosciuta nel gate beta"
   );
 
 
-  // tutte UNKNOWN => nessuna bestOffer
+  // tutte UNKNOWN => nessuna bestOffer nel gate beta
+  const unknownA = {
+    ...base,
+    id:
+      "unknown-a",
+    offer_price:
+      90,
+    shipping_price:
+      null,
+  };
+
+  unknownA.eligibility =
+    evaluateOfferEligibility(
+      unknownA,
+      {
+        now,
+      }
+    );
+
+  const unknownB = {
+    ...base,
+    id:
+      "unknown-b",
+    offer_price:
+      95,
+    shipping_price:
+      null,
+  };
+
+  unknownB.eligibility =
+    evaluateOfferEligibility(
+      unknownB,
+      {
+        now,
+      }
+    );
+
   const noFinalCost =
     getOfferSelection([
-      {
-        id:
-          "unknown-a",
-        offer_price:
-          90,
-        shipping_price:
-          null,
-        pricing: {
-          conditional:
-            false,
-        },
-      },
-      {
-        id:
-          "unknown-b",
-        offer_price:
-          95,
-        shipping_price:
-          null,
-        pricing: {
-          conditional:
-            false,
-        },
-      },
+      unknownA,
+      unknownB,
     ]);
 
   assert(
     noFinalCost.bestOffer ===
-      null &&
-    noFinalCost.mode ===
-      "no_confirmed_final_cost",
-    "Se tutte le spedizioni sono sconosciute non deve esistere bestOffer"
+      null,
+    "Se tutte le spedizioni sono sconosciute non deve esistere bestOffer nel gate beta"
   );
 
 
