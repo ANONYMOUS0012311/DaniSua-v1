@@ -36,6 +36,8 @@ function offer(
       true,
     condition:
       "new",
+    vatIncluded:
+      true,
     url:
       "https://example.com/product",
     observedAt:
