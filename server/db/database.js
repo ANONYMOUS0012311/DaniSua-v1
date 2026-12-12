@@ -77,6 +77,9 @@ function initializeDatabase(
       url TEXT NOT NULL,
 
       updated_at TEXT,
+      observed_at TEXT,
+      ingested_at TEXT,
+      source_updated_at TEXT,
 
       trust_tier TEXT,
       match_confidence REAL,
@@ -95,6 +98,8 @@ function initializeDatabase(
       offer_id TEXT NOT NULL,
 
       observed_at TEXT NOT NULL,
+      source_observed_at TEXT,
+      ingested_at TEXT,
       verified_at TEXT,
 
       offer_price REAL NOT NULL,
@@ -186,12 +191,103 @@ function initializeDatabase(
     "resolution_note",
     "TEXT"
   );
+
+  ensureTableColumn(
+    db,
+    "offers",
+    "observed_at",
+    "TEXT"
+  );
+
+  ensureTableColumn(
+    db,
+    "offers",
+    "ingested_at",
+    "TEXT"
+  );
+
+  ensureTableColumn(
+    db,
+    "offers",
+    "source_updated_at",
+    "TEXT"
+  );
+
+  ensureTableColumn(
+    db,
+    "offer_price_history",
+    "source_observed_at",
+    "TEXT"
+  );
+
+  ensureTableColumn(
+    db,
+    "offer_price_history",
+    "ingested_at",
+    "TEXT"
+  );
 }
 
 
 // ========================================
 // SAFE COLUMN MIGRATION
 // ========================================
+
+function ensureTableColumn(
+  db,
+  tableName,
+  columnName,
+  columnDefinition
+) {
+  const allowed = {
+    offers: {
+      observed_at:
+        "TEXT",
+      ingested_at:
+        "TEXT",
+      source_updated_at:
+        "TEXT",
+    },
+    offer_price_history: {
+      source_observed_at:
+        "TEXT",
+      ingested_at:
+        "TEXT",
+    },
+  };
+
+  if (
+    allowed
+      ?. [tableName]
+      ?. [columnName] !==
+    columnDefinition
+  ) {
+    throw new Error(
+      `Unsupported migration column: ${tableName}.${columnName}`
+    );
+  }
+
+  const columns =
+    db.prepare(
+      `PRAGMA table_info(${tableName})`
+    )
+      .all();
+
+  if (
+    columns.some(
+      column =>
+        column.name ===
+        columnName
+    )
+  ) {
+    return;
+  }
+
+  db.exec(
+    `ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${columnDefinition}`
+  );
+}
+
 
 function ensureReviewQueueColumn(
   db,
@@ -333,6 +429,28 @@ function getOfferVerifiedAt(
 }
 
 
+function getOfferObservedAt(
+  offer
+) {
+  return (
+    offer?.observedAt ??
+    offer?.payload?.observedAt ??
+    null
+  );
+}
+
+
+function getOfferSourceUpdatedAt(
+  offer
+) {
+  return (
+    offer?.sourceUpdatedAt ??
+    offer?.payload?.sourceUpdatedAt ??
+    null
+  );
+}
+
+
 function hasObservationChanged(
   previous,
   nextOffer
@@ -354,6 +472,12 @@ function hasObservationChanged(
         nextOffer.stock ??
         null
       ) ||
+    getOfferObservedAt(
+      previous
+    ) !==
+      getOfferObservedAt(
+        nextOffer
+      ) ||
     getOfferVerifiedAt(
       previous
     ) !==
@@ -373,6 +497,8 @@ function insertOfferObservation(
     INSERT INTO offer_price_history (
       offer_id,
       observed_at,
+      source_observed_at,
+      ingested_at,
       verified_at,
       offer_price,
       shipping_price,
@@ -384,11 +510,17 @@ function insertOfferObservation(
       ?,
       ?,
       ?,
+      ?,
+      ?,
       ?
     )
   `)
     .run(
       offer.id,
+      observedAt,
+      getOfferObservedAt(
+        offer
+      ),
       observedAt,
       getOfferVerifiedAt(
         offer
@@ -476,6 +608,9 @@ function upsertOffer(
         stock,
         url,
         updated_at,
+        observed_at,
+        ingested_at,
+        source_updated_at,
         trust_tier,
         match_confidence,
         match_reason,
@@ -484,6 +619,9 @@ function upsertOffer(
         last_seen_at
       )
       VALUES (
+        ?,
+        ?,
+        ?,
         ?,
         ?,
         ?,
@@ -543,6 +681,15 @@ function upsertOffer(
         updated_at =
           excluded.updated_at,
 
+        observed_at =
+          excluded.observed_at,
+
+        ingested_at =
+          excluded.ingested_at,
+
+        source_updated_at =
+          excluded.source_updated_at,
+
         trust_tier =
           excluded.trust_tier,
 
@@ -579,6 +726,13 @@ function upsertOffer(
     offer.url,
     offer.updatedAt ??
       null,
+    getOfferObservedAt(
+      offer
+    ),
+    timestamp,
+    getOfferSourceUpdatedAt(
+      offer
+    ),
     offer.trust
       ?.trustTier ??
       null,
@@ -627,6 +781,8 @@ function listOfferPriceHistory(
       id,
       offer_id,
       observed_at,
+      source_observed_at,
+      ingested_at,
       verified_at,
       offer_price,
       shipping_price,
@@ -649,6 +805,13 @@ function listOfferPriceHistory(
           row.offer_id,
 
         observedAt:
+          row.source_observed_at,
+
+        ingestedAt:
+          row.ingested_at ||
+          row.observed_at,
+
+        legacyObservedAt:
           row.observed_at,
 
         verifiedAt:
@@ -747,6 +910,15 @@ function mapOfferRow(
 
     updatedAt:
       row.updated_at,
+
+    observedAt:
+      row.observed_at,
+
+    ingestedAt:
+      row.ingested_at,
+
+    sourceUpdatedAt:
+      row.source_updated_at,
 
     trustTier:
       row.trust_tier,

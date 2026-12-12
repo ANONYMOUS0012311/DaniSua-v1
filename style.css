@@ -585,6 +585,28 @@ body {
   transform: scale(0.98);
 }
 
+.producto-btn-report {
+  margin-top: 8px;
+  padding: 7px 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.producto-btn-report:hover {
+  color: var(--secondary);
+}
+
+.producto-btn-report:disabled {
+  opacity: 0.7;
+  cursor: default;
+  text-decoration: none;
+}
+
 
 /* ========================================
    ESTADOS

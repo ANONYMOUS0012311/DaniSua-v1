@@ -2486,5 +2486,28 @@
     },
     "image": null,
     "imageSourcePage": "https://www.oppo.com/it/smartphones/series-find-x/find-x10/specs/"
+  },
+  {
+    "id": "samsung-galaxy-s26-256-black",
+    "familyId": "samsung-galaxy-s26",
+    "familyName": "Galaxy S26",
+    "productLineId": "samsung-galaxy-s",
+    "productLineName": "Galaxy S",
+    "category": "smartphone",
+    "brand": "Samsung",
+    "model": "Galaxy S26",
+    "storage": "256 GB",
+    "ram": "12 GB",
+    "color": "Black",
+    "condition": "new",
+    "gtin": "8806097827764",
+    "title": "Samsung Galaxy S26 256 GB Black",
+    "attributes": {
+      "storage": "256 GB",
+      "ram": "12 GB",
+      "color": "Black"
+    },
+    "image": null,
+    "imageSourcePage": "https://www.samsung.com/it/smartphones/galaxy-s/galaxy-s26-black-256gb-sm-s942bzkgeue/buy/"
   }
 ]

@@ -408,6 +408,25 @@ function joinProductData(
               : null
           ),
 
+    vatIncluded:
+      offer.vatIncluded ===
+        true
+        ? true
+        : (
+            offer.vatIncluded ===
+              false
+              ? false
+              : null
+          ),
+
+    variantVerified:
+      offer.variantVerified ===
+      true,
+
+    imageVerified:
+      offer.imageVerified ===
+      true,
+
     url:
       offer.url ||
       "",

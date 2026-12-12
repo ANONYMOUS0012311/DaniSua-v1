@@ -85,6 +85,21 @@ jobs:
       - name: Run variant identity tests
         run: npm run test:variant-identity
 
+      - name: Run closed beta surface tests
+        run: npm run test:beta-surface
+
+      - name: Run database backup/restore test
+        run: npm run test:database-backup
+
+      - name: Run assisted beta verification test
+        run: npm run test:beta-verification
+
+      - name: Run price anomaly tests
+        run: npm run test:price-anomaly
+
+      - name: Run verified beta publish tests
+        run: npm run test:beta-publish
+
       - name: Run production reliability end-to-end test
         run: npm run test:production-reliability
 

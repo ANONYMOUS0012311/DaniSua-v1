@@ -174,6 +174,207 @@ function getExpectedStorageGb(
 }
 
 
+function normalizeModelText(
+  value
+) {
+  let decoded =
+    String(
+      value ||
+      ""
+    );
+
+  try {
+    decoded =
+      decodeURIComponent(
+        decoded
+      );
+  } catch {
+    // Manteniamo il valore grezzo.
+  }
+
+  return normalizeText(
+    decoded.replace(
+      /\+/g,
+      " plus "
+    )
+  );
+}
+
+
+function extractExplicitModelIdentity(
+  value
+) {
+  const text =
+    normalizeModelText(
+      value
+    );
+
+  const patterns = [
+    {
+      family:
+        "iphone",
+      regex:
+        /iphone\s*(\d+)(?:\s*(pro\s*max|pro|plus|max|e))?/,
+    },
+    {
+      family:
+        "galaxy-s",
+      regex:
+        /(?:galaxy\s*)?s\s*(\d+)(?:\s*(ultra|plus|fe))?/,
+    },
+    {
+      family:
+        "pixel",
+      regex:
+        /pixel\s*(\d+)(?:\s*(pro\s*xl|pro|xl|a))?/,
+    },
+    {
+      family:
+        "redmi-note",
+      regex:
+        /redmi\s*note\s*(\d+)(?:\s*(pro\s*plus|pro|plus))?/,
+    },
+  ];
+
+  for (
+    const pattern of patterns
+  ) {
+    const match =
+      text.match(
+        pattern.regex
+      );
+
+    if (!match) {
+      continue;
+    }
+
+    return {
+      family:
+        pattern.family,
+      generation:
+        match[1],
+      tier:
+        normalizeText(
+          match[2] ||
+          "base"
+        )
+          .replace(
+            /\s+/g,
+            "-"
+          ),
+    };
+  }
+
+  return null;
+}
+
+
+function evaluateExplicitModelConflict(
+  product,
+  url
+) {
+  const expected =
+    extractExplicitModelIdentity(
+      product?.model ||
+      product?.title
+    );
+
+  const actual =
+    extractExplicitModelIdentity(
+      url
+    );
+
+  if (
+    !expected ||
+    !actual ||
+    expected.family !==
+      actual.family
+  ) {
+    return null;
+  }
+
+  if (
+    expected.generation !==
+      actual.generation
+  ) {
+    return {
+      status:
+        "mismatch",
+      reason:
+        "model_generation_conflict",
+      expected,
+      actual,
+    };
+  }
+
+  if (
+    expected.tier !==
+      actual.tier
+  ) {
+    // Una route "base" può essere una pagina
+    // configuratore condivisa (es. S26/S26+,
+    // iPhone Pro/Pro Max). Non basta per
+    // smentire una variante più specifica.
+    if (
+      expected.tier !==
+        "base" &&
+      actual.tier ===
+        "base"
+    ) {
+      return null;
+    }
+
+    const genericProFamily =
+      (
+        expected.tier ===
+          "pro-max" &&
+        actual.tier ===
+          "pro"
+      ) ||
+      (
+        expected.tier ===
+          "pro-xl" &&
+        actual.tier ===
+          "pro"
+      ) ||
+      (
+        expected.tier ===
+          "pro" &&
+        [
+          "pro-max",
+          "pro-xl",
+        ].includes(
+          actual.tier
+        )
+      );
+
+    if (
+      genericProFamily
+    ) {
+      return null;
+    }
+
+    return {
+      status:
+        "mismatch",
+      reason:
+        "model_tier_conflict",
+      expected,
+      actual,
+    };
+  }
+
+  return {
+    status:
+      "matched",
+    reason:
+      "explicit_model_identity",
+    expected,
+    actual,
+  };
+}
+
+
 function getExpectedModelTokens(
   product
 ) {
@@ -218,6 +419,21 @@ function evaluateVariantUrlIdentity(
         "missing_url_text",
     };
   }
+
+  const explicitModel =
+    evaluateExplicitModelConflict(
+      product,
+      url
+    );
+
+  if (
+    explicitModel
+      ?.status ===
+      "mismatch"
+  ) {
+    return explicitModel;
+  }
+
 
   const expectedColor =
     detectColorGroup(
@@ -361,5 +577,8 @@ module.exports = {
   normalizeCapacityToGb,
   extractCapacityValues,
   getExpectedStorageGb,
+  normalizeModelText,
+  extractExplicitModelIdentity,
+  evaluateExplicitModelConflict,
   evaluateVariantUrlIdentity,
 };

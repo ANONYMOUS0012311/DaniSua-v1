@@ -14,6 +14,10 @@ const {
 } = require("./utils/betaReadiness");
 
 const {
+  isBetaKillSwitchEnabled,
+} = require("./utils/betaSurface");
+
+const {
   fetchProductImageUrl,
 } = require("./utils/productImage");
 
@@ -4671,8 +4675,12 @@ app.post(
       );
 
     if (
-      eventType !==
-      "offer_click"
+      ![
+        "offer_click",
+        "report_error",
+      ].includes(
+        eventType
+      )
     ) {
       return res
         .status(
@@ -4903,6 +4911,26 @@ app.get(
     next
   ) => {
     try {
+      if (
+        isBetaKillSwitchEnabled()
+      ) {
+        return res
+          .status(503)
+          .json({
+            status:
+              "beta_paused",
+            canRecommend:
+              false,
+            count:
+              0,
+            results:
+              [],
+            bestOffer:
+              null,
+            message:
+              "DaniSua è temporaneamente in pausa per una verifica dei dati. Riprova più tardi.",
+          });
+      }
       const rawQuery =
         (
           req.query.q ||

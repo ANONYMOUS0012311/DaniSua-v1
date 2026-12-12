@@ -48,6 +48,9 @@ function evaluateOfferEligibility(
     requireKnownStock = true,
     requireFreshness = true,
     requireKnownShipping = true,
+    requireKnownCondition = true,
+    requireVatIncluded = true,
+    requireVerifiedVariant = true,
   } = {}
 ) {
   const safe =
@@ -165,16 +168,52 @@ function evaluateOfferEligibility(
           .toLowerCase()
       : null;
 
+  const conditionKnown =
+    condition !== null &&
+    condition !== "";
+
   const conditionEligible =
-    condition === null ||
-    condition === "" ||
-    condition === "new";
+    requireKnownCondition
+      ? condition === "new"
+      : (
+          !conditionKnown ||
+          condition === "new"
+        );
 
   if (!conditionEligible) {
     reasons.push(
-      "condition_not_new"
+      conditionKnown
+        ? "condition_not_new"
+        : "condition_unknown"
     );
   }
+
+  const vatEligible =
+    !requireVatIncluded ||
+    safe.vatIncluded ===
+      true;
+
+  if (!vatEligible) {
+    reasons.push(
+      safe.vatIncluded ===
+        false
+        ? "vat_not_included"
+        : "vat_unknown"
+    );
+  }
+
+
+  const variantEligible =
+    !requireVerifiedVariant ||
+    safe.variantVerified ===
+      true;
+
+  if (!variantEligible) {
+    reasons.push(
+      "variant_not_verified"
+    );
+  }
+
 
   const shippingKnown =
     isFiniteNonNegative(
@@ -222,6 +261,8 @@ function evaluateOfferEligibility(
     stockEligible &&
     trustEligible &&
     conditionEligible &&
+    vatEligible &&
+    variantEligible &&
     !anomalyNeedsReview;
 
   const compareEligible =
@@ -252,6 +293,8 @@ function evaluateOfferEligibility(
     trustEligible,
     stockEligible,
     conditionEligible,
+    vatEligible,
+    variantEligible,
     anomalyNeedsReview,
   };
 }

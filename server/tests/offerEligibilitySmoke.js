@@ -48,6 +48,10 @@ function main() {
       "https://example.com/product",
     condition:
       "new",
+    vatIncluded:
+      true,
+    variantVerified:
+      true,
     observedAt:
       freshAt,
     pricing: {
@@ -207,6 +211,75 @@ function main() {
       "not_fresh"
     ),
     "Offerta stale può restare visibile ma non raccomandabile"
+  );
+
+
+  // variante non verificata
+  const unverifiedVariant =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        variantVerified:
+          false,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unverifiedVariant.bestOfferEligible ===
+      false &&
+    unverifiedVariant.reasons.includes(
+      "variant_not_verified"
+    ),
+    "Variante non verificata non deve essere bestOffer nella beta stretta"
+  );
+
+
+  // VAT UNKNOWN
+  const unknownVat =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        vatIncluded:
+          null,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unknownVat.bestOfferEligible ===
+      false &&
+    unknownVat.reasons.includes(
+      "vat_unknown"
+    ),
+    "IVA UNKNOWN non deve essere bestOffer nella beta stretta"
+  );
+
+
+  // condition UNKNOWN
+  const unknownCondition =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        condition:
+          null,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unknownCondition.bestOfferEligible ===
+      false &&
+    unknownCondition.reasons.includes(
+      "condition_unknown"
+    ),
+    "Condition UNKNOWN non deve essere bestOffer nella beta stretta"
   );
 
 

@@ -170,8 +170,16 @@ async function main() {
         0,
       stock:
         true,
+      condition:
+        "new",
+      vatIncluded:
+        true,
+      variantVerified:
+        true,
       url:
         "https://www.apple.com/it/shop/buy-iphone/iphone-17",
+      observedAt:
+        freshAt,
       updatedAt:
         freshAt,
       verifiedAt:
@@ -211,8 +219,16 @@ async function main() {
         0,
       stock:
         true,
+      condition:
+        "new",
+      vatIncluded:
+        true,
+      variantVerified:
+        true,
       url:
         "https://www.apple.com/it/shop/buy-iphone/iphone-16",
+      observedAt:
+        staleAt,
       updatedAt:
         staleAt,
       verifiedAt:

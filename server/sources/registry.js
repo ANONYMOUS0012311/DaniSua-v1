@@ -23,6 +23,15 @@ const {
   attachOfferEligibility,
 } = require("../utils/offerEligibility");
 
+const {
+  filterPilotOffers,
+  isClosedBetaSurfaceEnabled,
+} = require("../utils/betaSurface");
+
+const {
+  applyPriceAnomalyPolicy,
+} = require("../utils/priceAnomaly");
+
 
 // ========================================
 // DANISUA — SOURCE REGISTRY
@@ -391,6 +400,15 @@ function applyEligibilityPolicy(
             requireKnownShipping:
               process.env.NODE_ENV ===
               "production",
+            requireKnownCondition:
+              process.env.NODE_ENV ===
+              "production",
+            requireVatIncluded:
+              process.env.NODE_ENV ===
+              "production",
+            requireVerifiedVariant:
+              process.env.NODE_ENV ===
+              "production",
           }
         )
     )
@@ -722,14 +740,31 @@ async function searchAll(
     trustedResults.length;
 
 
+  const betaSurfaceResults =
+    betaOnly
+      ? filterPilotOffers(
+          trustedResults
+        )
+      : trustedResults;
+
+  const rejectedByBetaSurface =
+    trustedResults.length -
+    betaSurfaceResults.length;
+
+
   // ====================================
   // FRESHNESS / RELIABILITY
   // ====================================
 
+  const anomalyEvaluated =
+    applyPriceAnomalyPolicy(
+      betaSurfaceResults
+    );
+
   const evaluatedResults =
     applyEligibilityPolicy(
       applyFreshnessPolicy(
-        trustedResults
+        anomalyEvaluated
       )
     );
 
@@ -813,6 +848,15 @@ async function searchAll(
 
       totalRejectedByTrust:
         rejectedByTrust,
+
+      closedBetaSurfaceEnabled:
+        isClosedBetaSurfaceEnabled(),
+
+      totalAfterBetaSurface:
+        betaSurfaceResults.length,
+
+      totalRejectedByBetaSurface:
+        rejectedByBetaSurface,
 
       freshness:
         freshnessSummary,

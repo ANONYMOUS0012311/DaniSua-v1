@@ -6,6 +6,62 @@ Validare il comportamento reale di DaniSua con 5 persone prima di ampliare la be
 
 Questa fase non richiede che tutto il catalogo sia pronto. Richiede però che, al momento della sessione, almeno 3 famiglie P0 abbiano abbastanza dati affidabili da permettere un confronto reale.
 
+## Verifica assistita delle offerte
+
+I dati privati della sessione vanno nella cartella locale `private-beta/`, che è esclusa da Git.
+
+Prima di ogni sessione:
+
+1. Aprire le pagine retailer delle 3 varianti pilota.
+2. Per ogni offerta confermare: variante esatta, negozio, seller, prezzo, spedizione, stock, condition, URL e immagine. Aggiungere GTIN/EAN quando disponibile.
+3. Preparare un file JSON locale con 6-9 record e almeno 2 negozi distinti per ciascuna delle 3 varianti.
+4. Ogni record deve contenere almeno:
+
+```json
+{
+  "offerId": "id-offerta-esistente-o-null",
+  "productId": "apple-iphone-17-256-black",
+  "store": "Unieuro",
+  "seller": "Unieuro",
+  "price": 969,
+  "shipping": 0,
+  "stock": true,
+  "condition": "new",
+  "vatIncluded": true,
+  "url": "https://...",
+  "image": "https://... oppure null",
+  "gtin": "opzionale",
+  "variantConfirmed": true,
+  "imageConfirmed": true,
+  "verifiedBy": "Dani"
+}
+```
+
+5. Eseguire:
+
+```bash
+npm run beta:verify-offers -- --input private-beta/session-offers.json
+```
+
+6. Il comando deve terminare con `"ok": true`. Solo allora viene creato `private-beta/verified-publishable.json` con lo stesso `observedAt` reale per tutto il batch.
+7. Se compare un errore come `shipping_unknown`, `stock_not_confirmed`, `vat_not_confirmed`, `variant_not_confirmed` o manca il secondo store, non iniziare la sessione.
+8. Prima di modificare i dati pubblici eseguire il publish in dry-run:
+
+```bash
+npm run beta:publish-verified -- --input private-beta/verified-publishable.json
+```
+
+9. Se il dry-run aggiorna esattamente le offerte attese, applicare:
+
+```bash
+npm run beta:publish-verified -- --input private-beta/verified-publishable.json --apply
+```
+
+Il comando crea una copia `.before-beta-publish` prima di modificare `data/offers.real.json`.
+10. Il file privato può contenere `verifiedBy`; il dato destinato a DaniSua non deve usare `verifiedBy` per ranking o UX.
+
+Il timestamp viene registrato in ISO UTC, che rappresenta lo stesso istante della verifica fatta in Italia. Non impostare manualmente un timestamp più recente del controllo reale.
+
 ## Gate prima della sessione
 
 Eseguire:

@@ -167,6 +167,21 @@ function toSourceOffer(
     updatedAt:
       row.updatedAt,
 
+    observedAt:
+      row.observedAt ??
+      row.payload?.observedAt ??
+      null,
+
+    ingestedAt:
+      row.ingestedAt ??
+      row.payload?.ingestedAt ??
+      null,
+
+    sourceUpdatedAt:
+      row.sourceUpdatedAt ??
+      row.payload?.sourceUpdatedAt ??
+      null,
+
     productMatch: {
       confidence:
         row.matchConfidence,

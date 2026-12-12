@@ -2515,6 +2515,49 @@ async function testClientEventEndpoint() {
     "Evento click deve confermare ricezione con requestId"
   );
 
+  const reportError =
+    await fetch(
+      `${BASE_URL}/events`,
+      {
+        method:
+          "POST",
+        headers: {
+          "Content-Type":
+            "application/json",
+          Origin:
+            origin,
+        },
+        body:
+          JSON.stringify({
+            type:
+              "report_error",
+            offerId:
+              "test-offer",
+            familyId:
+              "test-family",
+            store:
+              "Test Store",
+            position:
+              1,
+          }),
+      }
+    );
+
+  assert(
+    reportError.status ===
+      202,
+    `Segnala errore dovrebbe restituire 202, ricevuto ${reportError.status}`
+  );
+
+  const reportData =
+    await reportError.json();
+
+  assert(
+    reportData.ok === true,
+    "Segnala errore deve confermare la ricezione"
+  );
+
+
   const invalid =
     await fetch(
       `${BASE_URL}/events`,

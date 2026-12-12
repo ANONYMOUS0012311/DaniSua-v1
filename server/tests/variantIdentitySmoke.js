@@ -73,6 +73,73 @@ function main() {
       "White",
   };
 
+  for (
+    const wrongUrl of [
+      "https://example.com/samsung-galaxy-s26-ultra-256gb-white",
+      "https://example.com/samsung-galaxy-s26-plus-256gb-white",
+      "https://example.com/samsung-galaxy-s26+-256gb-white",
+      "https://example.com/samsung-galaxy-s26-fe-256gb-white",
+    ]
+  ) {
+    const tierConflict =
+      evaluateVariantUrlIdentity(
+        s26,
+        wrongUrl
+      );
+
+    assert(
+      tierConflict.status ===
+        "mismatch" &&
+      tierConflict.reason ===
+        "model_tier_conflict",
+      `Galaxy S26 base deve rifiutare tier diverso: ${wrongUrl} -> ${JSON.stringify(tierConflict)}`
+    );
+  }
+
+  const iphone17 = {
+    model:
+      "iPhone 17",
+    storage:
+      "256 GB",
+    color:
+      "Black",
+  };
+
+  for (
+    const wrongUrl of [
+      "https://example.com/apple-iphone-17-pro-256gb-black",
+      "https://example.com/apple-iphone-17-pro-max-256gb-black",
+      "https://example.com/apple-iphone-17e-256gb-black",
+    ]
+  ) {
+    const tierConflict =
+      evaluateVariantUrlIdentity(
+        iphone17,
+        wrongUrl
+      );
+
+    assert(
+      tierConflict.status ===
+        "mismatch",
+      `iPhone 17 base deve rifiutare variante diversa: ${wrongUrl}`
+    );
+  }
+
+  const generationConflict =
+    evaluateVariantUrlIdentity(
+      iphone17,
+      "https://example.com/apple-iphone-16-256gb-black"
+    );
+
+  assert(
+    generationConflict.status ===
+      "mismatch" &&
+    generationConflict.reason ===
+      "model_generation_conflict",
+    "iPhone 17 deve rifiutare iPhone 16"
+  );
+
+
   const badMediaWorld =
     evaluateVariantUrlIdentity(
       s26,
