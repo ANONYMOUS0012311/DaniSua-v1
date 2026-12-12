@@ -99,6 +99,81 @@ function extractUrlText(url) {
 }
 
 
+function normalizeCapacityToGb(
+  amount,
+  unit
+) {
+  const numeric =
+    Number(amount);
+
+  if (
+    !Number.isFinite(
+      numeric
+    )
+  ) {
+    return null;
+  }
+
+  return String(unit || "")
+    .toLowerCase() ===
+      "tb"
+    ? numeric * 1024
+    : numeric;
+}
+
+
+function extractCapacityValues(
+  value
+) {
+  const text =
+    normalizeText(
+      value
+    );
+
+  const matches =
+    [
+      ...text.matchAll(
+        /(\d+)\s*(gb|tb)/g
+      ),
+    ];
+
+  return matches
+    .map(
+      match =>
+        normalizeCapacityToGb(
+          match[1],
+          match[2]
+        )
+    )
+    .filter(
+      value =>
+        Number.isFinite(
+          value
+        )
+    );
+}
+
+
+function getExpectedStorageGb(
+  product
+) {
+  const match =
+    normalizeText(
+      product?.storage
+    )
+      .match(
+        /(\d+)\s*(gb|tb)/
+      );
+
+  return match
+    ? normalizeCapacityToGb(
+        match[1],
+        match[2]
+      )
+    : null;
+}
+
+
 function getExpectedModelTokens(
   product
 ) {
@@ -220,47 +295,38 @@ function evaluateVariantUrlIdentity(
     }
   }
 
-  const expectedStorage =
-    normalizeText(
-      product?.storage
+  const expectedStorageGb =
+    getExpectedStorageGb(
+      product
     );
 
   if (
-    expectedStorage
+    Number.isFinite(
+      expectedStorageGb
+    )
   ) {
-    const storageNumber =
-      expectedStorage
-        .match(/\d+/)
-        ?.[0];
+    const capacities =
+      extractCapacityValues(
+        urlText
+      );
 
     if (
-      storageNumber &&
-      /\d+\s*(gb|tb)/.test(
-        urlText
+      capacities.length > 0 &&
+      !capacities.includes(
+        expectedStorageGb
       )
     ) {
-      const urlStorage =
-        urlText.match(
-          /(\d+)\s*(gb|tb)/
-        );
-
-      if (
-        urlStorage &&
-        urlStorage[1] !==
-          storageNumber
-      ) {
-        return {
-          status:
-            "mismatch",
-          reason:
-            "storage_conflict",
-          expectedStorage:
-            product?.storage ||
-            null,
-          urlStorage:
-            urlStorage[0],
-        };
-      }
+      return {
+        status:
+          "mismatch",
+        reason:
+          "storage_conflict",
+        expectedStorage:
+          product?.storage ||
+          null,
+        urlCapacitiesGb:
+          capacities,
+      };
     }
   }
 
@@ -292,5 +358,8 @@ function evaluateVariantUrlIdentity(
 module.exports = {
   normalizeText,
   detectColorGroup,
+  normalizeCapacityToGb,
+  extractCapacityValues,
+  getExpectedStorageGb,
   evaluateVariantUrlIdentity,
 };

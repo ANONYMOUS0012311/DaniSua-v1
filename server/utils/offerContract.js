@@ -344,6 +344,37 @@ function validateOffer(offer) {
   }
 
 
+  if (
+    !isValidTimestamp(
+      offer.observedAt
+    )
+  ) {
+    errors.push(
+      "invalid_observed_at"
+    );
+  }
+
+  if (
+    !isValidTimestamp(
+      offer.ingestedAt
+    )
+  ) {
+    errors.push(
+      "invalid_ingested_at"
+    );
+  }
+
+  if (
+    !isValidTimestamp(
+      offer.sourceUpdatedAt
+    )
+  ) {
+    errors.push(
+      "invalid_source_updated_at"
+    );
+  }
+
+
   return {
     valid:
       errors.length === 0,

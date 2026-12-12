@@ -35,7 +35,9 @@
     "beta:public-check": "node scripts/beta-readiness.js --strict",
     "awin:preflight": "node scripts/awin-preflight.js",
     "awin:preflight:strict": "node scripts/awin-preflight.js --strict",
-    "test:awin-preflight": "node server/tests/awinPreflightSmoke.js"
+    "test:awin-preflight": "node server/tests/awinPreflightSmoke.js",
+    "test:offer-eligibility": "node server/tests/offerEligibilitySmoke.js",
+    "test:variant-identity": "node server/tests/variantIdentitySmoke.js"
   },
   "keywords": [],
   "author": "",

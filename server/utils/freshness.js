@@ -22,6 +22,7 @@ function getOfferFreshnessTimestamp(offer) {
   }
 
   return (
+    offer.observedAt ||
     offer.verifiedAt ||
     offer.updatedAt ||
     null

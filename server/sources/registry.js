@@ -19,6 +19,10 @@ const {
   summarizeOfferFreshness,
 } = require("../utils/freshness");
 
+const {
+  attachOfferEligibility,
+} = require("../utils/offerEligibility");
+
 
 // ========================================
 // DANISUA — SOURCE REGISTRY
@@ -366,6 +370,34 @@ function applyFreshnessPolicy(
 }
 
 
+function applyEligibilityPolicy(
+  offers
+) {
+  if (!Array.isArray(offers)) {
+    return [];
+  }
+
+  return offers
+    .map(
+      offer =>
+        attachOfferEligibility(
+          offer,
+          {
+            requireTrust: true,
+            requireKnownStock: true,
+            requireFreshness:
+              process.env.NODE_ENV ===
+              "production",
+            requireKnownShipping:
+              process.env.NODE_ENV ===
+              "production",
+          }
+        )
+    )
+    .filter(Boolean);
+}
+
+
 // ========================================
 // FILTRO BETA
 // ========================================
@@ -695,8 +727,10 @@ async function searchAll(
   // ====================================
 
   const evaluatedResults =
-    applyFreshnessPolicy(
-      trustedResults
+    applyEligibilityPolicy(
+      applyFreshnessPolicy(
+        trustedResults
+      )
     );
 
 
@@ -959,6 +993,7 @@ module.exports = {
 
   applyTrustPolicy,
   applyFreshnessPolicy,
+  applyEligibilityPolicy,
   filterTrustedBetaOffers,
 
   deduplicateOffers,
