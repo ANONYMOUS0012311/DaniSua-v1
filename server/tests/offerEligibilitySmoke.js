@@ -48,6 +48,8 @@ function main() {
       "https://example.com/product",
     condition:
       "new",
+    vatIncluded:
+      true,
     observedAt:
       freshAt,
     pricing: {
@@ -207,6 +209,29 @@ function main() {
       "not_fresh"
     ),
     "Offerta stale può restare visibile ma non raccomandabile"
+  );
+
+
+  // VAT UNKNOWN
+  const unknownVat =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        vatIncluded:
+          null,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unknownVat.bestOfferEligible ===
+      false &&
+    unknownVat.reasons.includes(
+      "vat_unknown"
+    ),
+    "IVA UNKNOWN non deve essere bestOffer nella beta stretta"
   );
 
 
