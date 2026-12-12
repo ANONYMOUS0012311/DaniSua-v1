@@ -500,21 +500,13 @@ function getOfferSelection(offers) {
     }
   }
 
-  const lowestListed =
-    validOffers.reduce(
-      (best, offer) =>
-        offer.offer_price <
-        best.offer_price
-          ? offer
-          : best
-    );
-
   if (
     known.length === 0
   ) {
-    const comparison = {
+    return {
+      bestOffer: null,
       mode:
-        "listed_price_shipping_unknown",
+        "no_confirmed_final_cost",
       finalCost: null,
       shippingKnown: false,
       confirmedFinalCost: false,
@@ -522,15 +514,6 @@ function getOfferSelection(offers) {
         validOffers.length,
       unknownShippingOffers:
         unknown.length,
-    };
-
-    return {
-      ...comparison,
-      bestOffer:
-        decorateSelectedOffer(
-          lowestListed,
-          comparison
-        ),
     };
   }
 
@@ -568,48 +551,13 @@ function getOfferSelection(offers) {
     };
   }
 
-  const lowestUnknown =
-    unknown.reduce(
-      (best, offer) =>
-        offer.offer_price <
-        best.offer_price
-          ? offer
-          : best
-    );
-
-  if (
-    lowestKnown.finalCost <=
-    lowestUnknown.offer_price
-  ) {
-    const comparison = {
-      mode:
-        "final_cost_confirmed_with_unknown_shipping",
-      finalCost:
-        lowestKnown.finalCost,
-      shippingKnown: true,
-      confirmedFinalCost: true,
-      comparedOffers:
-        validOffers.length,
-      unknownShippingOffers:
-        unknown.length,
-    };
-
-    return {
-      ...comparison,
-      bestOffer:
-        decorateSelectedOffer(
-          lowestKnown.offer,
-          comparison
-        ),
-    };
-  }
-
   const comparison = {
     mode:
-      "listed_price_provisional",
-    finalCost: null,
-    shippingKnown: false,
-    confirmedFinalCost: false,
+      "final_cost_confirmed_with_unknown_shipping",
+    finalCost:
+      lowestKnown.finalCost,
+    shippingKnown: true,
+    confirmedFinalCost: true,
     comparedOffers:
       validOffers.length,
     unknownShippingOffers:
@@ -620,7 +568,7 @@ function getOfferSelection(offers) {
     ...comparison,
     bestOffer:
       decorateSelectedOffer(
-        lowestUnknown,
+        lowestKnown.offer,
         comparison
       ),
   };
