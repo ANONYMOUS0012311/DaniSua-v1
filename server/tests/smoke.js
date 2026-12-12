@@ -1080,21 +1080,30 @@ async function testGalaxyS26UltraMultiStore() {
   );
 
   assert(
-    data.results.length === 2,
-    `Attese 2 offerte Galaxy S26 Ultra, ricevute ${data.results.length}`
+    data.results.length === 1,
+    `Attesa 1 offerta Galaxy S26 Ultra valida dopo il controllo identità, ricevute ${data.results.length}`
+  );
+
+  assert(
+    data.results.every(
+      offer =>
+        offer.id !==
+        "test-mediaworld-s26ultra-256-white"
+    ),
+    "La URL MediaWorld M3/1024GB/Jetblack non deve essere accettata come Galaxy S26 Ultra 256 GB White"
   );
 
   assert(
     data.bestOffer
       ?.id ===
-      "test-mediaworld-s26ultra-256-white",
+      "test-samsung-s26ultra-256-white",
     `Migliore offerta Galaxy inattesa: ${data.bestOffer?.id}`
   );
 
   assert(
     data.bestOffer
       ?.offer_price ===
-      1199.49,
+      1399,
     `Prezzo Galaxy inatteso: ${data.bestOffer?.offer_price}`
   );
 }
@@ -1560,7 +1569,7 @@ async function testGalaxyFinalCostMetadata() {
   assert(
     data.bestOffer
       ?.id ===
-      "test-mediaworld-s26ultra-256-white",
+      "test-samsung-s26ultra-256-white",
     `Migliore offerta Galaxy inattesa: ${data.bestOffer?.id}`
   );
 
@@ -1569,21 +1578,21 @@ async function testGalaxyFinalCostMetadata() {
       ?.costComparison
       ?.confirmedFinalCost ===
       true,
-    "Il Galaxy MediaWorld dovrebbe avere un costo finale confermato"
+    "Il Galaxy Samsung dovrebbe avere un costo finale confermato"
   );
 
   assert(
     data.bestOffer
       ?.costComparison
       ?.finalCost ===
-      1203.48,
+      1399,
     `Costo finale Galaxy inatteso: ${data.bestOffer?.costComparison?.finalCost}`
   );
 
   assert(
     data.recommendation
       ?.finalCost ===
-      1203.48,
+      1399,
     `Costo finale recommendation inatteso: ${data.recommendation?.finalCost}`
   );
 }
@@ -2712,21 +2721,30 @@ async function testGalaxyS26ProductionIngest() {
 
   assert(
     data.results.length ===
-      3,
-    `Attesi 3 prezzi Galaxy S26 White, ricevuti ${data.results.length}`
+      2,
+    `Attesi 2 prezzi Galaxy S26 White validi dopo il controllo identità, ricevuti ${data.results.length}`
+  );
+
+  assert(
+    data.results.every(
+      offer =>
+        offer.id !==
+        "test-mediaworld-s26-256-white"
+    ),
+    "La URL MediaWorld M1/1024GB/Jetblack non deve essere accettata come Galaxy S26 256 GB White"
   );
 
   assert(
     data.bestOffer
       ?.id ===
-      "test-mediaworld-s26-256-white",
+      "test-euronics-s26-256-white",
     `Miglior prezzo Galaxy S26 inatteso: ${data.bestOffer?.id}`
   );
 
   assert(
     data.recommendation
       ?.finalCost ===
-      852.99,
+      856.9,
     `Costo finale Galaxy S26 inatteso: ${data.recommendation?.finalCost}`
   );
 }
@@ -3500,7 +3518,7 @@ async function testBetaCoreDepthWaveOne() {
     },
     {
       query: "Galaxy A57 5G 256 GB",
-      stores: ["Samsung", "MediaWorld", "Euronics", "Unieuro"],
+      stores: ["Samsung", "Euronics", "Unieuro"],
     },
     {
       query: "Pixel 10a 128 GB",
