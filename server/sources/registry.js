@@ -24,6 +24,12 @@ const {
 } = require("../utils/offerEligibility");
 
 
+const {
+  filterOffersForBeta,
+  getBetaConfig,
+} = require("../utils/betaMode");
+
+
 // ========================================
 // DANISUA — SOURCE REGISTRY
 //
@@ -734,9 +740,28 @@ async function searchAll(
     );
 
 
+  // ====================================
+  // CLOSED BETA SURFACE
+  //
+  // La stessa allowlist viene applicata
+  // prima di search, health e readiness.
+  // ====================================
+
+  const betaConfig =
+    getBetaConfig(
+      process.env
+    );
+
+  const surfaceResults =
+    filterOffersForBeta(
+      evaluatedResults,
+      process.env
+    );
+
+
   const freshnessSummary =
     summarizeOfferFreshness(
-      evaluatedResults,
+      surfaceResults,
       {
         allowUnknown: false,
       }
@@ -744,7 +769,7 @@ async function searchAll(
 
   const reliabilitySummary =
     summarizeReliabilityStates(
-      evaluatedResults
+      surfaceResults
     );
 
 
@@ -754,7 +779,7 @@ async function searchAll(
 
   const deduplicated =
     deduplicateOffers(
-      evaluatedResults
+      surfaceResults
     );
 
 
@@ -820,6 +845,25 @@ async function searchAll(
       reliability:
         reliabilitySummary,
 
+      beta: {
+        modeEnabled:
+          betaConfig
+            .modeEnabled,
+        killSwitchEnabled:
+          betaConfig
+            .killSwitchEnabled,
+        allowlistCount:
+          betaConfig
+            .allowlist
+            .length,
+        surfaceOpen:
+          betaConfig
+            .surfaceOpen,
+      },
+
+      totalAfterBetaSurface:
+        surfaceResults.length,
+
       totalAfterDeduplication:
         deduplicated.length,
 
@@ -828,6 +872,35 @@ async function searchAll(
 
       betaOnly,
     },
+  };
+}
+
+
+async function getRuntimeOffersSnapshot({
+  limitPerSource = 2000,
+  totalLimit = 5000,
+  betaOnly = true,
+} = {}) {
+  const search =
+    await searchAll(
+      "",
+      {
+        limitPerSource,
+        totalLimit,
+        betaOnly,
+      }
+    );
+
+  return {
+    offers:
+      Array.isArray(
+        search.results
+      )
+        ? search.results
+        : [],
+    diagnostics:
+      search.diagnostics ||
+      {},
   };
 }
 
@@ -998,6 +1071,7 @@ module.exports = {
 
   deduplicateOffers,
   summarizeReliabilityStates,
+  getRuntimeOffersSnapshot,
   getReliabilityHealthSnapshot,
   searchAll,
 };
