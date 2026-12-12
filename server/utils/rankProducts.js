@@ -297,6 +297,15 @@ function isDefaultComparableOffer(offer) {
   }
 
   if (
+    offer.eligibility &&
+    offer.eligibility
+      .recommendationEligible ===
+      false
+  ) {
+    return false;
+  }
+
+  if (
     offer.pricing &&
     typeof offer.pricing === "object" &&
     offer.pricing.conditional === true
