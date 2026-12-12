@@ -253,6 +253,16 @@ async function main() {
     }),
     buildOffer({
       id:
+        "stale-iphone17",
+      productId:
+        "apple-iphone-17-256-black",
+      store:
+        "Old Store",
+      observedAt:
+        "2026-01-01T00:00:00Z",
+    }),
+    buildOffer({
+      id:
         "excluded-iphone17-512",
       productId:
         "apple-iphone-17-512-white",
@@ -329,7 +339,7 @@ async function main() {
       search.results[0]
         .productId ===
         "apple-iphone-17-256-black",
-      "BETA_ALLOWLIST deve nascondere la variante iPhone 17 512 fuori pilota"
+      "BETA_ALLOWLIST deve nascondere varianti fuori pilota e offerte stale dalla superficie beta"
     );
 
     const healthResponse =
