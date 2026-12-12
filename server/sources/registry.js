@@ -403,6 +403,9 @@ function applyEligibilityPolicy(
             requireKnownCondition:
               process.env.NODE_ENV ===
               "production",
+            requireVatIncluded:
+              process.env.NODE_ENV ===
+              "production",
           }
         )
     )
