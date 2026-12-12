@@ -30,6 +30,11 @@ const {
 } = require("./integrations/awinScheduler");
 
 const {
+  prepareRuntimeStorage,
+  getRuntimeStorageStatus,
+} = require("./db/runtimeStorage");
+
+const {
   getUniqueFamilies,
   getLowestOffer,
   isDefaultComparableOffer,
@@ -4972,6 +4977,11 @@ app.get(
           reliability,
       },
       beta,
+      storage:
+        getRuntimeStorageStatus({
+          env:
+            process.env,
+        }),
       runtime: {
         node:
           process.version,
@@ -5874,6 +5884,50 @@ app.use(
 // ========================================
 // START
 // ========================================
+
+let runtimeStorageStartup =
+  null;
+
+try {
+  runtimeStorageStartup =
+    prepareRuntimeStorage({
+      env:
+        process.env,
+    });
+
+  logInfo(
+    "runtime_storage_ready",
+    {
+      bootstrap:
+        runtimeStorageStartup
+          ?.bootstrap ||
+        null,
+      backup:
+        runtimeStorageStartup
+          ?.backup
+          ? {
+              backupPath:
+                runtimeStorageStartup
+                  .backup
+                  .backupPath,
+              sizeBytes:
+                runtimeStorageStartup
+                  .backup
+                  .sizeBytes,
+            }
+          : null,
+      status:
+        runtimeStorageStartup
+          ?.status ||
+        null,
+    }
+  );
+} catch (error) {
+  logError(
+    "runtime_storage_error",
+    error
+  );
+}
 
 app.listen(
   PORT,
