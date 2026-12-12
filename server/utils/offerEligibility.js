@@ -47,6 +47,7 @@ function evaluateOfferEligibility(
     requireTrust = true,
     requireKnownStock = true,
     requireFreshness = true,
+    requireKnownShipping = true,
   } = {}
 ) {
   const safe =
@@ -225,7 +226,10 @@ function evaluateOfferEligibility(
 
   const compareEligible =
     baseCommercialEligible &&
-    shippingKnown;
+    (
+      !requireKnownShipping ||
+      shippingKnown
+    );
 
   const recommendationEligible =
     compareEligible;
