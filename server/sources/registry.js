@@ -113,6 +113,48 @@ function isValidSource(
 // FONTI ATTIVE
 // ========================================
 
+function getRuntimeSourceMode() {
+  const value =
+    String(
+      process.env
+        .DANISUA_SOURCE_MODE ||
+      "hybrid"
+    )
+      .trim()
+      .toLowerCase();
+
+  return [
+    "hybrid",
+    "local",
+    "database",
+  ].includes(
+    value
+  )
+    ? value
+    : "hybrid";
+}
+
+
+function isSourceEnabledByRuntime(
+  sourceName
+) {
+  const mode =
+    getRuntimeSourceMode();
+
+  if (mode === "local") {
+    return sourceName ===
+      "local";
+  }
+
+  if (mode === "database") {
+    return sourceName ===
+      "database";
+  }
+
+  return true;
+}
+
+
 function getEnabledSources() {
   return SOURCE_CONFIG
     .filter(
@@ -121,6 +163,10 @@ function getEnabledSources() {
           true &&
         isValidSource(
           item.source
+        ) &&
+        isSourceEnabledByRuntime(
+          item.source
+            ?.name
         )
     )
     .map(
@@ -191,7 +237,17 @@ function getSourcesStatus() {
 
         enabled:
           item.enabled ===
+            true &&
+          isSourceEnabledByRuntime(
+            source?.name
+          ),
+
+        configured:
+          item.enabled ===
           true,
+
+        sourceMode:
+          getRuntimeSourceMode(),
 
         valid:
           isValidSource(
@@ -1057,6 +1113,8 @@ async function getReliabilityHealthSnapshot({
 // ========================================
 
 module.exports = {
+  getRuntimeSourceMode,
+  isSourceEnabledByRuntime,
   getEnabledSources,
   getSourcesStatus,
   getRuntimeStatus,
