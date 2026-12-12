@@ -1,0 +1,378 @@
+const {
+  evaluateOfferEligibility,
+} = require("../utils/offerEligibility");
+
+const {
+  evaluateOfferReliability,
+} = require("../utils/freshness");
+
+const {
+  getOfferSelection,
+} = require("../utils/rankProducts");
+
+
+function assert(
+  condition,
+  message
+) {
+  if (!condition) {
+    throw new Error(
+      message
+    );
+  }
+}
+
+
+function main() {
+  const now =
+    Date.parse(
+      "2026-12-12T10:00:00Z"
+    );
+
+  const freshAt =
+    "2026-12-12T09:30:00Z";
+
+  const staleAt =
+    "2026-12-12T01:00:00Z";
+
+  const base = {
+    id:
+      "offer-base",
+    offer_price:
+      700,
+    shipping_price:
+      0,
+    stock:
+      true,
+    url:
+      "https://example.com/product",
+    condition:
+      "new",
+    observedAt:
+      freshAt,
+    pricing: {
+      conditional:
+        false,
+    },
+    trust: {
+      betaEligible:
+        true,
+    },
+  };
+
+
+  // observedAt deve avere priorità su ingestedAt
+  const staleObserved =
+    evaluateOfferReliability(
+      {
+        ...base,
+        observedAt:
+          staleAt,
+        ingestedAt:
+          freshAt,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    staleObserved.status ===
+      "stale",
+    "ingestedAt recente non deve rendere fresh un observedAt vecchio"
+  );
+
+
+  // compatibilità legacy
+  const legacy =
+    evaluateOfferReliability(
+      {
+        ...base,
+        observedAt:
+          null,
+        verifiedAt:
+          freshAt,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    legacy.status ===
+      "fresh",
+    "verifiedAt legacy deve restare compatibile durante la transizione"
+  );
+
+
+  // offerta pienamente eleggibile
+  const eligible =
+    evaluateOfferEligibility(
+      base,
+      {
+        now,
+      }
+    );
+
+  assert(
+    eligible.displayEligible ===
+      true &&
+    eligible.clickEligible ===
+      true &&
+    eligible.compareEligible ===
+      true &&
+    eligible.recommendationEligible ===
+      true &&
+    eligible.bestOfferEligible ===
+      true,
+    "Offerta fresh, trusted, in stock e con shipping noto deve essere pienamente eleggibile"
+  );
+
+
+  // shipping UNKNOWN
+  const unknownShipping =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        shipping_price:
+          null,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unknownShipping.displayEligible ===
+      true &&
+    unknownShipping.clickEligible ===
+      true &&
+    unknownShipping.compareEligible ===
+      false &&
+    unknownShipping.recommendationEligible ===
+      false &&
+    unknownShipping.bestOfferEligible ===
+      false &&
+    unknownShipping.reasons.includes(
+      "shipping_unknown"
+    ),
+    "Shipping sconosciuta deve essere visibile/cliccabile ma mai comparabile o bestOffer"
+  );
+
+
+  // condizionale
+  const conditional =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        pricing: {
+          conditional:
+            true,
+        },
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    conditional.bestOfferEligible ===
+      false &&
+    conditional.reasons.includes(
+      "conditional_price"
+    ),
+    "Prezzo condizionato non deve essere bestOffer"
+  );
+
+
+  // stale
+  const stale =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        observedAt:
+          staleAt,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    stale.displayEligible ===
+      true &&
+    stale.bestOfferEligible ===
+      false &&
+    stale.reasons.includes(
+      "not_fresh"
+    ),
+    "Offerta stale può restare visibile ma non raccomandabile"
+  );
+
+
+  // out of stock
+  const unavailable =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        stock:
+          false,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unavailable.bestOfferEligible ===
+      false &&
+    unavailable.reasons.includes(
+      "out_of_stock"
+    ),
+    "Out of stock non deve essere bestOffer"
+  );
+
+
+  // seller/store non verificato
+  const untrusted =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        trust: {
+          betaEligible:
+            false,
+        },
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    untrusted.bestOfferEligible ===
+      false &&
+    untrusted.reasons.includes(
+      "unverified_seller_or_store"
+    ),
+    "Seller/store non verificato non deve essere bestOffer"
+  );
+
+
+  // needs review / outlier hook
+  const needsReview =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        needsReview:
+          true,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    needsReview.bestOfferEligible ===
+      false &&
+    needsReview.reasons.includes(
+      "needs_review"
+    ),
+    "Offerta needs_review non deve essere bestOffer"
+  );
+
+
+  // known shipping deve battere UNKNOWN anche se sticker price è più alto
+  const selection =
+    getOfferSelection([
+      {
+        id:
+          "known-total",
+        offer_price:
+          100,
+        shipping_price:
+          0,
+        pricing: {
+          conditional:
+            false,
+        },
+      },
+      {
+        id:
+          "unknown-shipping",
+        offer_price:
+          90,
+        shipping_price:
+          null,
+        pricing: {
+          conditional:
+            false,
+        },
+      },
+    ]);
+
+  assert(
+    selection.bestOffer
+      ?.id ===
+      "known-total" &&
+    selection.finalCost ===
+      100 &&
+    selection.confirmedFinalCost ===
+      true,
+    "€100 finali devono battere €90 con shipping sconosciuta"
+  );
+
+
+  // tutte UNKNOWN => nessuna bestOffer
+  const noFinalCost =
+    getOfferSelection([
+      {
+        id:
+          "unknown-a",
+        offer_price:
+          90,
+        shipping_price:
+          null,
+        pricing: {
+          conditional:
+            false,
+        },
+      },
+      {
+        id:
+          "unknown-b",
+        offer_price:
+          95,
+        shipping_price:
+          null,
+        pricing: {
+          conditional:
+            false,
+        },
+      },
+    ]);
+
+  assert(
+    noFinalCost.bestOffer ===
+      null &&
+    noFinalCost.mode ===
+      "no_confirmed_final_cost",
+    "Se tutte le spedizioni sono sconosciute non deve esistere bestOffer"
+  );
+
+
+  console.log(
+    "✅ OFFER ELIGIBILITY — central beta gate"
+  );
+}
+
+
+try {
+  main();
+} catch (error) {
+  console.error(
+    "❌ OFFER ELIGIBILITY",
+    error.message
+  );
+
+  process.exitCode = 1;
+}
