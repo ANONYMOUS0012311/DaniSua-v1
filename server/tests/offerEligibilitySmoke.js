@@ -210,6 +210,29 @@ function main() {
   );
 
 
+  // condition UNKNOWN
+  const unknownCondition =
+    evaluateOfferEligibility(
+      {
+        ...base,
+        condition:
+          null,
+      },
+      {
+        now,
+      }
+    );
+
+  assert(
+    unknownCondition.bestOfferEligible ===
+      false &&
+    unknownCondition.reasons.includes(
+      "condition_unknown"
+    ),
+    "Condition UNKNOWN non deve essere bestOffer nella beta stretta"
+  );
+
+
   // out of stock
   const unavailable =
     evaluateOfferEligibility(
